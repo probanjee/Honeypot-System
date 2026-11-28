@@ -103,7 +103,7 @@ async def seed_attacks(test_db_session: AsyncSession) -> List[Attack]:
         country_code, country_name = countries[i % len(countries)]
         attack = Attack(
             id=attack_id,
-            mongo_raw_id=f"mongo_raw_{i:03d}",
+            mongo_raw_id=f"{i + 1:024x}",
             timestamp=ts,
             ingested_at=ts + timedelta(seconds=1),
             source_ip=f"198.51.100.{10 + (i % 5)}",

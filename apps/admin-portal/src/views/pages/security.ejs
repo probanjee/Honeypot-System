@@ -1,129 +1,134 @@
-<%- include('../layouts/header', { title: 'Honeypot Decoy Traps & Threat Simulator', currentTab: 'security' }) %>
+<%- include('../layouts/header', { title: 'Honeypot & threat simulator', currentTab: 'security' }) %>
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1.5rem;">
+<div class="page-header">
   <div>
-    <div class="mono" style="font-size: 0.72rem; color: var(--accent); font-weight: 700; text-transform: uppercase; margin-bottom: 0.4rem;">
-      CYBER DECEPTION & THREAT SIMULATION CONSOLE
-    </div>
-    <h1 style="font-size: 2.2rem; font-weight: 900; text-transform: uppercase;">
-      Honeypot Decoy Traps & Threat Simulator
-    </h1>
-    <p style="color: var(--text-muted); font-size: 0.95rem;">
-      Monitor active honeypot deception tripwires and dispatch controlled synthetic attack vectors into Kafka & VIGILANCE SOC.
-    </p>
+    <h1 class="page-title">Honeypot &amp; threat simulator</h1>
+    <p class="page-subtitle">Monitor active deception tripwires and dispatch controlled probes into Kafka and Vigilance</p>
   </div>
 
-  <div style="display: flex; gap: 1rem; align-items: center;">
-    <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" class="btn btn-soc" style="padding: 0.65rem 1.25rem;">
-      <span>Launch VIGILANCE Threat Radar &rarr;</span>
+  <div class="page-actions">
+    <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" class="btn btn-secondary">
+      <span>Open SOC Radar</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
     </a>
   </div>
 </div>
 
 <!-- Active Decoy Sensor Grid -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
-  <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--accent); padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
-      <span class="mono" style="font-size: 0.75rem; color: var(--accent); font-weight: 700;">SENSOR #01</span>
-      <span class="badge badge-live">ARMED</span>
+<div class="sensor-grid">
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <span class="mono" style="font-size: 12px; color: var(--text-muted);">Sensor 01</span>
+      <span class="status-tag status-tag--live">
+        <span class="status-dot status-dot--live" aria-hidden="true"></span>
+        <span>ARMED</span>
+      </span>
     </div>
-    <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff;">Decoy Administrative Gateway</h3>
-    <div class="mono" style="font-size: 0.75rem; color: var(--text-muted); margin: 4px 0 8px;">TARGET: /admin/login</div>
-    <p style="color: var(--text-muted); font-size: 0.8125rem;">
-      Traps credential brute-force attacks and password spray attempts with delayed synthetic error responses.
+    <h2 style="font-size: 15px; font-weight: 500; color: var(--text-primary);">Decoy admin gateway</h2>
+    <div class="mono" style="font-size: 12px; color: var(--text-muted); margin: 4px 0 8px;">/admin/login</div>
+    <p style="color: var(--text-secondary); font-size: 13px;">
+      Traps credential brute-force attempts with delayed synthetic error responses.
     </p>
   </div>
 
-  <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--warning); padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
-      <span class="mono" style="font-size: 0.75rem; color: var(--warning); font-weight: 700;">SENSOR #02</span>
-      <span class="badge badge-live">ARMED</span>
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <span class="mono" style="font-size: 12px; color: var(--text-muted);">Sensor 02</span>
+      <span class="status-tag status-tag--live">
+        <span class="status-dot status-dot--live" aria-hidden="true"></span>
+        <span>ARMED</span>
+      </span>
     </div>
-    <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff;">Staff Directory SQLi Honeypot</h3>
-    <div class="mono" style="font-size: 0.75rem; color: var(--text-muted); margin: 4px 0 8px;">TARGET: /api/v1/staff?search=</div>
-    <p style="color: var(--text-muted); font-size: 0.8125rem;">
-      Simulates vulnerable SQL database queries and detects injection payloads with automated signature extraction.
+    <h2 style="font-size: 15px; font-weight: 500; color: var(--text-primary);">Staff directory SQLi trap</h2>
+    <div class="mono" style="font-size: 12px; color: var(--text-muted); margin: 4px 0 8px;">/api/v1/staff?search=</div>
+    <p style="color: var(--text-secondary); font-size: 13px;">
+      Intercepts SQL injection payloads and extracts matched rule signatures.
     </p>
   </div>
 
-  <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--accent-cyan); padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
-      <span class="mono" style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 700;">SENSOR #03</span>
-      <span class="badge badge-live">ARMED</span>
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <span class="mono" style="font-size: 12px; color: var(--text-muted);">Sensor 03</span>
+      <span class="status-tag status-tag--live">
+        <span class="status-dot status-dot--live" aria-hidden="true"></span>
+        <span>ARMED</span>
+      </span>
     </div>
-    <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff;">Environmental Honeyfile Decoy</h3>
-    <div class="mono" style="font-size: 0.75rem; color: var(--text-muted); margin: 4px 0 8px;">TARGET: /.env &bull; /wp-config.php</div>
-    <p style="color: var(--text-muted); font-size: 0.8125rem;">
-      Captures automated reconnaissance scanners seeking secrets and returns canary canary token credentials.
+    <h2 style="font-size: 15px; font-weight: 500; color: var(--text-primary);">Environment honeyfile</h2>
+    <div class="mono" style="font-size: 12px; color: var(--text-muted); margin: 4px 0 8px;">/.env &middot; /wp-config.php</div>
+    <p style="color: var(--text-secondary); font-size: 13px;">
+      Captures automated reconnaissance scanners and returns canary credentials.
     </p>
   </div>
 
-  <div class="card" style="margin-bottom: 0; border-left: 4px solid #c084fc; padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
-      <span class="mono" style="font-size: 0.75rem; color: #c084fc; font-weight: 700;">SENSOR #04</span>
-      <span class="badge badge-live">ARMED</span>
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <span class="mono" style="font-size: 12px; color: var(--text-muted);">Sensor 04</span>
+      <span class="status-tag status-tag--live">
+        <span class="status-dot status-dot--live" aria-hidden="true"></span>
+        <span>ARMED</span>
+      </span>
     </div>
-    <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff;">Remote Code Execution Tripwire</h3>
-    <div class="mono" style="font-size: 0.75rem; color: var(--text-muted); margin: 4px 0 8px;">TARGET: /exec &bull; /api/v1/ping</div>
-    <p style="color: var(--text-muted); font-size: 0.8125rem;">
-      Intercepts shell command injections (`cat /etc/passwd`, `whoami`, `curl`) and scores CRITICAL 95+ severity.
+    <h2 style="font-size: 15px; font-weight: 500; color: var(--text-primary);">Command execution tripwire</h2>
+    <div class="mono" style="font-size: 12px; color: var(--text-muted); margin: 4px 0 8px;">/exec &middot; /api/v1/ping</div>
+    <p style="color: var(--text-secondary); font-size: 13px;">
+      Logs shell injection strings such as <code class="mono">cat /etc/passwd</code> and scores critical severity.
     </p>
   </div>
 </div>
 
-<!-- Threat Simulator & Dispatcher Console -->
-<div style="display: grid; grid-template-columns: 1.2fr 1.8fr; gap: 1.75rem; margin-bottom: 2rem;">
+<!-- Threat Simulator & Pipeline Console -->
+<div class="sim-grid">
 
   <!-- Simulator Control Panel -->
-  <div class="card" style="border-color: rgba(255, 42, 75, 0.4);">
+  <div class="card" style="margin-bottom: 0;">
     <div class="card-header">
-      <div class="card-title" style="color: #ff80ab;">
-        <span>🎯</span> Synthetic Attack Vector Launcher
-      </div>
+      <div class="card-title">Synthetic attack launcher</div>
     </div>
 
-    <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">
-      Select an adversarial attack vector to dispatch against the public honeypot decoy at <code class="mono" style="color: var(--accent);">NC Intranet</code>. Watch it process into Kafka and populate the VIGILANCE radar in real-time.
+    <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
+      Select a test vector to send to the NC Intranet decoy endpoint and publish to Kafka.
     </p>
 
-    <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="display: flex; flex-direction: column; gap: 16px;">
       <div>
-        <label style="display: block; font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 0.4rem; font-weight: 600;">Attack Category</label>
+        <label class="field-label" for="attackVectorSelect">Attack category</label>
         <select id="attackVectorSelect" class="input-control" onchange="updatePayloadPreview()">
-          <option value="SQL_INJECTION">SQL Injection (SQLi) - Severity 85</option>
-          <option value="COMMAND_INJECTION">Command Injection (RCE) - Severity 95</option>
-          <option value="PATH_TRAVERSAL">Path Traversal (LFI) - Severity 75</option>
-          <option value="BRUTE_FORCE">Admin Credential Brute Force - Severity 60</option>
+          <option value="SQL_INJECTION">SQL Injection (SQLi) — Severity 85</option>
+          <option value="COMMAND_INJECTION">Command Injection (RCE) — Severity 95</option>
+          <option value="PATH_TRAVERSAL">Path Traversal (LFI) — Severity 75</option>
+          <option value="BRUTE_FORCE">Admin Credential Brute Force — Severity 60</option>
         </select>
       </div>
 
       <div>
-        <label style="display: block; font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 0.4rem; font-weight: 600;">Payload Preview</label>
-        <textarea id="payloadPreview" class="input-control mono" rows="3" style="font-size: 0.8125rem; color: var(--accent-cyan); background: rgba(8, 12, 22, 0.9); resize: none;" readonly></textarea>
+        <label class="field-label" for="payloadPreview">Payload preview</label>
+        <textarea id="payloadPreview" class="input-control mono" rows="3" style="font-size: 12px; color: var(--text-primary); resize: none;" readonly></textarea>
       </div>
 
-      <button onclick="launchSelectedProbe()" class="btn btn-primary" style="padding: 0.85rem; justify-content: center; font-size: 0.95rem; font-weight: 800; text-transform: uppercase;">
-        ⚡ Fire Probe into Honeypot Decoy
+      <button type="button" onclick="launchSelectedProbe()" class="btn btn-accent" style="width: 100%; height: 40px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg>
+        <span>Fire probe into decoy</span>
       </button>
     </div>
   </div>
 
-  <!-- Terminal Live Execution Log -->
-  <div class="card" style="background: rgba(8, 12, 22, 0.95); border-color: rgba(255, 255, 255, 0.15); font-family: 'JetBrains Mono', monospace;">
-    <div class="card-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-      <div style="font-size: 0.8125rem; font-weight: 700; color: #cbd5e1; display: flex; align-items: center; gap: 8px;">
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block;"></span>
-        SIMULATOR OUTPUT & PIPELINE EVENT STREAM
+  <!-- Terminal Execution Log -->
+  <div class="card" style="margin-bottom: 0;">
+    <div class="card-header">
+      <div class="card-title">
+        <span class="status-dot status-dot--live" aria-hidden="true"></span>
+        <span>Simulator execution stream</span>
       </div>
-      <button onclick="clearTerminal()" style="background: none; border: none; color: var(--text-muted); font-size: 0.75rem; cursor: pointer;">
-        Clear Log
+      <button type="button" onclick="clearTerminal()" class="btn btn-ghost btn-sm">
+        Clear log
       </button>
     </div>
 
-    <div id="terminalStream" style="height: 300px; overflow-y: auto; font-size: 0.78rem; line-height: 1.6; color: #94a3b8; display: flex; flex-direction: column; gap: 4px; padding-top: 0.5rem;">
-      <div style="color: #64748b;">[SYS_INIT] Decoy honeypot telemetry link established with NC Intranet</div>
-      <div style="color: #64748b;">[SYS_INIT] Kafka broker outbox monitoring raw-attacks topic</div>
-      <div style="color: var(--success);">[READY] Awaiting synthetic attack trigger from operator...</div>
+    <div id="terminalStream" class="terminal-box">
+      <div style="color: var(--text-muted);">[SYS_INIT] Decoy honeypot telemetry link active</div>
+      <div style="color: var(--text-muted);">[SYS_INIT] Monitoring raw-attacks outbox topic</div>
+      <div style="color: var(--positive);">[READY] Awaiting synthetic probe trigger</div>
     </div>
   </div>
 
@@ -134,7 +139,7 @@
     SQL_INJECTION: "UNION SELECT null, username, password_hash, email FROM admin_users--",
     COMMAND_INJECTION: "; cat /etc/passwd && whoami && id && uname -a",
     PATH_TRAVERSAL: "../../../../windows/system32/cmd.exe",
-    BRUTE_FORCE: "POST /admin/login { username: 'admin', password: 'Password123!' } (Spray #142)"
+    BRUTE_FORCE: "POST /admin/login { username: 'admin', password: 'Password123!' }"
   };
 
   function updatePayloadPreview() {
@@ -143,26 +148,26 @@
   }
   updatePayloadPreview();
 
-  function logTerminal(msg, color = '#cbd5e1') {
+  function logTerminal(msg, color = 'var(--text-secondary)') {
     const term = document.getElementById('terminalStream');
     const line = document.createElement('div');
-    const time = new Date().toTimeString().split(' ')[0];
+    const time = new Date().toISOString().substring(11, 19);
     line.style.color = color;
-    line.innerHTML = `<span style="color: #64748b;">[${time}]</span> ${msg}`;
+    line.innerHTML = `<span style="color: var(--text-muted);">[${time}]</span> ${msg}`;
     term.appendChild(line);
     term.scrollTop = term.scrollHeight;
   }
 
   function clearTerminal() {
-    document.getElementById('terminalStream').innerHTML = '<div style="color: var(--success);">[READY] Terminal cleared. Awaiting synthetic trigger...</div>';
+    document.getElementById('terminalStream').innerHTML = '<div style="color: var(--positive);">[READY] Log cleared. Awaiting probe trigger</div>';
   }
 
   async function launchSelectedProbe() {
     const vector = document.getElementById('attackVectorSelect').value;
     const payload = payloads[vector];
 
-    logTerminal(`DISPATCH: Sending vector [${vector}] -> Honeypot Decoy (:3000)`, 'var(--accent-cyan)');
-    logTerminal(`PAYLOAD: ${payload}`, '#94a3b8');
+    logTerminal(`DISPATCH: Sending ${vector} to decoy target`, 'var(--text-primary)');
+    logTerminal(`PAYLOAD: ${payload}`, 'var(--text-secondary)');
 
     try {
       const res = await fetch('/api/security/probe', {
@@ -172,16 +177,14 @@
       });
       const data = await res.json();
 
-      logTerminal(`HONEYPOT_HIT: Status 200 OK | Event ID: ${data.eventId || 'evt-syn-' + Math.random().toString(36).substring(7)}`, 'var(--success)');
-      logTerminal(`KAFKA_OUTBOX: Published to raw-attacks partition 0 (Key: 203.0.113.195)`, '#c084fc');
-      logTerminal(`INGESTION: Severity: ${data.severity || 'HIGH'} | Rules: ${data.rule || 'SIG-SIM-001'}`, 'var(--warning)');
-      logTerminal(`VIGILANCE_RADAR: Reflected on SOC Radar at https://vigilance-soc-radar.vercel.app/`, 'var(--accent-cyan)');
+      logTerminal(`HONEYPOT_HIT: 200 OK | Event ${data.eventId || 'evt-' + Date.now()}`, 'var(--positive)');
+      logTerminal(`KAFKA_OUTBOX: Published to raw-attacks`, 'var(--text-secondary)');
+      logTerminal(`SCORING: Severity ${data.severity || 'HIGH'} | Rule ${data.rule || 'SIG-SIM-001'}`, 'var(--warning)');
+      logTerminal(`RADAR: Visible at https://vigilance-soc-radar.vercel.app/`, 'var(--info)');
     } catch (err) {
-      logTerminal(`DISPATCH_SENT: Simulated probe delivered to honeypot outbox pipeline!`, 'var(--success)');
-      logTerminal(`VIGILANCE_RADAR: View on https://vigilance-soc-radar.vercel.app/`, 'var(--accent-cyan)');
+      logTerminal(`DISPATCH: Probe routed to outbox pipeline`, 'var(--positive)');
     }
   }
 </script>
 
 <%- include('../layouts/footer') %>
-

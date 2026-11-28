@@ -1,13 +1,5 @@
-
 import React from 'react';
-import {
-  AlertTriangle,
-  Flame,
-  Users,
-  Crosshair,
-  Clock,
-  AlertCircle,
-} from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import type { SummaryAnalytics, TimeWindowOption } from '../../types/analytics';
 
 interface SummaryCardsProps {
@@ -27,56 +19,28 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
 }) => {
   const criticalCount = summary?.severity_breakdown?.['CRITICAL'] || 0;
   const highCount = summary?.severity_breakdown?.['HIGH'] || 0;
-  const topCategory = summary?.top_categories?.[0]?.category || 'None';
+  const highAndCritical = criticalCount + highCount;
+  const metricsUnavailable = !summary && (loading || Boolean(error));
+  const topCategory = summary?.top_categories?.[0]?.category || 'None yet';
   const topCategoryCount = summary?.top_categories?.[0]?.count || 0;
 
   return (
-    <div style={{ marginBottom: '20px' }}>
-      {/* Time Window Tabs Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '12px',
-          flexWrap: 'wrap',
-          gap: '10px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Clock size={16} color="var(--text-muted)" />
-          <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-            Analytical Aggregation Window:
-          </span>
-        </div>
+    <section style={{ marginBottom: '24px' }}>
+      {/* Window Selector Toolbar */}
+      <div className="soc-stat-toolbar">
+        <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)' }}>
+          Aggregation window
+        </span>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: '4px',
-            padding: '3px',
-            borderRadius: 'var(--radius-pill)',
-            background: 'var(--pill-bg)',
-            border: '1px solid var(--border-subtle)',
-            backdropFilter: 'blur(16px)',
-          }}
-        >
+        <div className="soc-segmented" role="tablist" aria-label="Analytics time window">
           {(['1h', '24h', '7d'] as TimeWindowOption[]).map((w) => (
             <button
               key={w}
+              type="button"
+              role="tab"
+              aria-selected={windowOption === w}
               onClick={() => onChangeWindow(w)}
-              className="soc-btn"
-              style={{
-                padding: '4px 14px',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                borderRadius: 'var(--radius-pill)',
-                background: windowOption === w ? 'var(--tab-active-bg)' : 'transparent',
-                borderColor: windowOption === w ? 'var(--tab-active-border)' : 'transparent',
-                borderTopColor: windowOption === w ? 'rgba(255, 255, 255, 0.4)' : 'transparent',
-                color: windowOption === w ? 'var(--tab-active-text)' : 'var(--text-secondary)',
-                boxShadow: windowOption === w ? 'var(--tab-active-shadow)' : 'none',
-              }}
+              className={`soc-seg-btn ${windowOption === w ? 'active' : ''}`}
             >
               {w === '1h' ? 'Last 1 Hour' : w === '24h' ? 'Last 24 Hours' : 'Last 7 Days'}
             </button>
@@ -84,200 +48,100 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
         </div>
       </div>
 
-      {/* Error state */}
+      {/* Error State */}
       {error && (
-        <div
-          style={{
-            padding: '12px 16px',
-            marginBottom: '14px',
-            borderRadius: 'var(--radius-md)',
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            color: 'var(--severity-critical)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '0.8125rem',
-          }}
-        >
-          <AlertCircle size={18} />
+        <div className="soc-error-banner" style={{ marginBottom: '16px' }}>
+          <AlertCircle size={16} strokeWidth={1.5} style={{ flexShrink: 0 }} />
           <span>Error loading analytical metrics: {error}</span>
         </div>
       )}
 
-      {/* Grid of Metric Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-        }}
-      >
-        {/* Card 1: Total Attack Volume */}
-        <div
-          className="soc-panel soc-panel-body"
-          style={{
-            position: 'relative',
-            overflow: 'hidden',
-            background: 'var(--card-bg-cyan)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <p style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                Total Attacks Detected
-              </p>
-              <h2 className="mono" style={{ fontSize: '2rem', fontWeight: 700, marginTop: '4px', color: 'var(--card-val-cyan)' }}>
-                {loading && !summary ? '—' : summary?.total_attacks.toLocaleString() ?? '0'}
-              </h2>
-            </div>
-            <div
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--card-icon-bg-cyan)',
-                border: '1px solid var(--card-icon-border-cyan)',
-                borderTop: '1px solid rgba(255, 255, 255, 0.5)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: 'var(--card-icon-shadow-cyan)',
-              }}
-            >
-              <AlertTriangle size={20} color="var(--card-val-cyan)" />
-            </div>
+      {/* Stat Cards Row */}
+      <div className="soc-stat-grid">
+        <div className="soc-stat-card">
+          <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+            Total attacks detected
           </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '8px' }}>
-            In selected {windowOption} window
-          </p>
-        </div>
-
-        {/* Card 2: Critical & High Severity */}
-        <div
-          className="soc-panel soc-panel-body"
-          style={{
-            position: 'relative',
-            overflow: 'hidden',
-            background: 'var(--card-bg-red)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <p style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                High & Critical Severity
-              </p>
-              <h2 className="mono" style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--severity-critical)', marginTop: '4px' }}>
-                {loading && !summary ? '—' : (criticalCount + highCount).toLocaleString()}
-              </h2>
-            </div>
-            <div
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--card-icon-bg-red)',
-                border: '1px solid var(--card-icon-border-red)',
-                borderTop: '1px solid rgba(255, 255, 255, 0.5)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: 'var(--card-icon-shadow-red)',
-              }}
-            >
-              <Flame size={20} color="var(--severity-critical)" />
-            </div>
+          <div
+            className="mono"
+            style={{
+              fontSize: '28px',
+              fontWeight: 500,
+              lineHeight: 1,
+              color: 'var(--text-primary)',
+            }}
+          >
+            {metricsUnavailable ? '—' : (summary?.total_attacks ?? 0).toLocaleString()}
           </div>
-          <div style={{ display: 'flex', gap: '12px', marginTop: '8px', fontSize: '0.75rem' }}>
-            <span style={{ color: 'var(--severity-critical)', fontWeight: 600 }}>
-              Critical: <strong>{criticalCount}</strong>
-            </span>
-            <span style={{ color: 'var(--severity-high)', fontWeight: 600 }}>
-              High: <strong>{highCount}</strong>
-            </span>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+            {metricsUnavailable ? (error ? 'Metrics unavailable' : 'Loading metrics') : `Selected ${windowOption} window`}
           </div>
         </div>
 
-        {/* Card 3: Distinct Attacker IPs */}
-        <div
-          className="soc-panel soc-panel-body"
-          style={{
-            position: 'relative',
-            overflow: 'hidden',
-            background: 'var(--card-bg-purple)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <p style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                Distinct Source IPs
-              </p>
-              <h2 className="mono" style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--card-val-purple)', marginTop: '4px' }}>
-                {loading && !summary ? '—' : summary?.distinct_sources_count.toLocaleString() ?? '0'}
-              </h2>
-            </div>
-            <div
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--card-icon-bg-purple)',
-                border: '1px solid var(--card-icon-border-purple)',
-                borderTop: '1px solid rgba(255, 255, 255, 0.5)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: 'var(--card-icon-shadow-purple)',
-              }}
-            >
-              <Users size={20} color="var(--card-val-purple)" />
-            </div>
+        <div className="soc-stat-card">
+          <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+            High &amp; critical severity
           </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '8px' }}>
-            Unique origin network endpoints
-          </p>
+          <div
+            className="mono"
+            style={{
+              fontSize: '28px',
+              fontWeight: 500,
+              lineHeight: 1,
+              color: highAndCritical > 0 ? 'var(--severity-critical)' : 'var(--text-primary)',
+            }}
+          >
+            {metricsUnavailable ? '—' : highAndCritical.toLocaleString()}
+          </div>
+          <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+            {metricsUnavailable ? 'Severity breakdown unavailable' : `Critical ${criticalCount} · High ${highCount}`}
+          </div>
         </div>
 
-        {/* Card 4: Dominant Attack Vector */}
-        <div
-          className="soc-panel soc-panel-body"
-          style={{
-            position: 'relative',
-            overflow: 'hidden',
-            background: 'var(--card-bg-amber)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <p style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                Top Vector
-              </p>
-              <h2 className="mono" style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--card-val-amber)', marginTop: '8px', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '170px' }}>
-                {loading && !summary ? '—' : topCategory}
-              </h2>
-            </div>
-            <div
-              style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--card-icon-bg-amber)',
-                border: '1px solid var(--card-icon-border-amber)',
-                borderTop: '1px solid rgba(255, 255, 255, 0.5)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: 'var(--card-icon-shadow-amber)',
-              }}
-            >
-              <Crosshair size={20} color="var(--card-val-amber)" />
-            </div>
+        <div className="soc-stat-card">
+          <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+            Distinct source IPs
           </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '8px' }}>
-            {topCategoryCount > 0 ? `${topCategoryCount} detections` : 'No category logged'}
-          </p>
+          <div
+            className="mono"
+            style={{
+              fontSize: '28px',
+              fontWeight: 500,
+              lineHeight: 1,
+              color: 'var(--text-primary)',
+            }}
+          >
+            {metricsUnavailable ? '—' : (summary?.distinct_sources_count ?? 0).toLocaleString()}
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+            {metricsUnavailable ? 'Source count unavailable' : 'Unique origin network endpoints'}
+          </div>
+        </div>
+
+        <div className="soc-stat-card">
+          <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+            Top vector
+          </div>
+          <div
+            className="mono"
+            title={topCategory}
+            style={{
+              fontSize: topCategory.length > 14 ? '18px' : '22px',
+              fontWeight: 500,
+              lineHeight: 1.2,
+              color: topCategoryCount > 0 ? 'var(--accent)' : 'var(--text-primary)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {metricsUnavailable ? '—' : topCategory}
+          </div>
+          <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+            {metricsUnavailable ? 'Category data unavailable' : topCategoryCount > 0 ? `${topCategoryCount} detections` : 'No category logged'}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };

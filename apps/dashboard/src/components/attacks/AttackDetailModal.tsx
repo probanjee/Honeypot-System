@@ -1,9 +1,6 @@
-
-
 import React, { useEffect, useState } from 'react';
 import {
   X,
-  ShieldAlert,
   Server,
   Globe,
   Database,
@@ -21,6 +18,15 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
   const [detail, setDetail] = useState<AttackDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!attack) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [attack, onClose]);
 
   useEffect(() => {
     if (!attack) {
@@ -57,13 +63,8 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
     <div
       style={{
         position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
+        inset: 0,
         backgroundColor: 'var(--modal-backdrop)',
-        backdropFilter: 'blur(28px) saturate(190%)',
-        WebkitBackdropFilter: 'blur(28px) saturate(190%)',
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
@@ -73,18 +74,19 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
       onClick={onClose}
     >
       <div
-        className="soc-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="incidentDetailTitle"
         style={{
           width: '100%',
-          maxWidth: '780px',
-          maxHeight: '85vh',
+          maxWidth: '760px',
+          maxHeight: '86vh',
           display: 'flex',
           flexDirection: 'column',
-          backgroundColor: 'var(--bg-surface-elevated)',
+          backgroundColor: 'var(--bg-surface)',
           borderRadius: 'var(--radius-xl)',
-          border: '1px solid var(--border-subtle)',
-          borderTop: '1px solid var(--border-specular)',
-          boxShadow: 'var(--shadow-glass)',
+          border: '1px solid var(--border-strong)',
+          boxShadow: '0 24px 48px rgba(0, 0, 0, 0.45)',
           overflow: 'hidden',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -93,22 +95,17 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
         <div
           className="soc-panel-header"
           style={{
-            background: 'rgba(255, 255, 255, 0.03)',
-            borderTopLeftRadius: 'var(--radius-xl)',
-            borderTopRightRadius: 'var(--radius-xl)',
-            padding: '18px 24px',
+            background: 'var(--bg-deep)',
+            padding: '16px 20px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <ShieldAlert size={20} color="#38bdf8" />
-            <div>
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, letterSpacing: '0.02em' }}>
-                INCIDENT DETAIL FORENSICS
-              </h3>
-              <span className="mono" style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
-                UUID: {attack.id}
-              </span>
-            </div>
+          <div>
+            <h3 id="incidentDetailTitle" style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-primary)' }}>
+              Incident detail forensics
+            </h3>
+            <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              UUID: {attack.id}
+            </span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -116,29 +113,20 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
               {attack.severity_level} ({attack.severity_score}/100)
             </span>
             <button
+              type="button"
               onClick={onClose}
-              className="soc-btn"
-              style={{ padding: '6px', borderRadius: '50%' }}
-              title="Close modal"
+              className="soc-btn soc-btn-sm"
+              aria-label="Close modal"
             >
-              <X size={16} />
+              <X size={15} strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
-        {/* Modal Content */}
+        {/* Modal Body */}
         <div style={{ padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {error && (
-            <div
-              style={{
-                padding: '12px 16px',
-                borderRadius: 'var(--radius-md)',
-                background: 'rgba(239, 68, 68, 0.1)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                color: 'var(--severity-critical)',
-                fontSize: '0.8125rem',
-              }}
-            >
+            <div className="soc-error-banner">
               Error retrieving detailed attributes: {error}
             </div>
           )}
@@ -147,44 +135,44 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
           <div>
             <h4
               style={{
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                color: 'var(--text-muted)',
-                marginBottom: '10px',
+                fontSize: '13px',
+                fontWeight: 500,
+                color: 'var(--text-secondary)',
+                marginBottom: '8px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '8px',
               }}
             >
-              <Server size={14} color="#38bdf8" />
-              <span>Network & Ingress Telemetry</span>
+              <Server size={15} strokeWidth={1.5} color="var(--text-muted)" />
+              <span>Network &amp; ingress telemetry</span>
             </h4>
 
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
                 gap: '12px',
-                padding: '14px',
-                background: 'var(--bg-surface-elevated)',
-                borderRadius: 'var(--radius-md)',
+                padding: '16px',
+                background: 'var(--bg-deep)',
+                borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border-subtle)',
               }}
             >
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>Source IP Address:</span>
-                <p className="mono" style={{ fontSize: '0.875rem', fontWeight: 600, marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Source IP address</span>
+                <p className="mono" style={{ fontSize: '13px', fontWeight: 500, marginTop: '4px', color: 'var(--text-primary)' }}>
                   {attack.source_ip}:{attack.source_port}
                   {attack.is_private_ip && (
                     <span
                       style={{
                         marginLeft: '8px',
-                        fontSize: '0.625rem',
-                        padding: '1px 5px',
-                        borderRadius: '2px',
-                        background: 'rgba(255, 255, 255, 0.1)',
-                        color: 'var(--text-secondary)',
+                        fontSize: '11px',
+                        padding: '2px 6px',
+                        borderRadius: 'var(--radius-xs)',
+                        background: 'var(--bg-raised)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-muted)',
                       }}
                     >
                       RFC1918 Private
@@ -194,113 +182,119 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
               </div>
 
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>Target Honeypot Ingress:</span>
-                <p className="mono" style={{ fontSize: '0.875rem', fontWeight: 600, color: '#38bdf8', marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Target honeypot ingress</span>
+                <p className="mono" style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', marginTop: '4px' }}>
                   {attack.http_method} {attack.request_path}
                 </p>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>Detection Timestamp:</span>
-                <p className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Detection timestamp</span>
+                <p className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                   {new Date(attack.timestamp).toUTCString()}
                 </p>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>Canonical Ingestion Time:</span>
-                <p className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Canonical ingestion time</span>
+                <p className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                   {new Date(attack.ingested_at).toUTCString()}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Section 2: GeoIP Location Attributes */}
+          {/* Section 2: GeoIP Location */}
           <div>
             <h4
               style={{
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                color: 'var(--text-muted)',
-                marginBottom: '10px',
+                fontSize: '13px',
+                fontWeight: 500,
+                color: 'var(--text-secondary)',
+                marginBottom: '8px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '8px',
               }}
             >
-              <Globe size={14} color="#10b981" />
-              <span>GeoIP Routing Intelligence</span>
+              <Globe size={15} strokeWidth={1.5} color="var(--text-muted)" />
+              <span>GeoIP routing intelligence</span>
             </h4>
 
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
                 gap: '12px',
-                padding: '14px',
-                background: 'var(--bg-surface-elevated)',
-                borderRadius: 'var(--radius-md)',
+                padding: '16px',
+                background: 'var(--bg-deep)',
+                borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border-subtle)',
               }}
             >
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>Country / Region:</span>
-                <p style={{ fontSize: '0.8125rem', fontWeight: 600, marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Country / region</span>
+                <p style={{ fontSize: '13px', fontWeight: 500, marginTop: '4px', color: 'var(--text-primary)' }}>
                   {attack.geo_country} ({attack.geo_country_code || 'XX'})
                 </p>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>City:</span>
-                <p style={{ fontSize: '0.8125rem', fontWeight: 600, marginTop: '2px' }}>{attack.geo_city || 'Unknown'}</p>
-              </div>
-
-              <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>Approximate Coordinates:</span>
-                <p className="mono" style={{ fontSize: '0.75rem', marginTop: '2px' }}>
-                  {attack.geo_latitude !== null && attack.geo_longitude !== null
-                    ? `${Number(attack.geo_latitude).toFixed(4)}°, ${Number(attack.geo_longitude).toFixed(4)}°`
-                    : 'Coordinates unavailable'}
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>City</span>
+                <p style={{ fontSize: '13px', fontWeight: 500, marginTop: '4px', color: 'var(--text-primary)' }}>
+                  {attack.geo_city || 'Unknown'}
                 </p>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>GeoIP Status:</span>
-                <p className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, marginTop: '2px', color: attack.geoip_status === 'ENRICHED' ? '#10b981' : 'var(--text-muted)' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Coordinates</span>
+                <p className="mono" style={{ fontSize: '12px', marginTop: '4px', color: 'var(--text-secondary)' }}>
+                  {attack.geo_latitude !== null && attack.geo_longitude !== null
+                    ? `${Number(attack.geo_latitude).toFixed(4)}°, ${Number(attack.geo_longitude).toFixed(4)}°`
+                    : 'Unavailable'}
+                </p>
+              </div>
+
+              <div>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>GeoIP status</span>
+                <p
+                  className="mono"
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 500,
+                    marginTop: '4px',
+                    color: attack.geoip_status === 'ENRICHED' ? 'var(--status-healthy)' : 'var(--text-muted)',
+                  }}
+                >
                   {attack.geoip_status}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Section 3: Matched Signature Rules */}
+          {/* Section 3: Matched Signatures */}
           <div>
             <h4
               style={{
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                color: 'var(--text-muted)',
-                marginBottom: '10px',
+                fontSize: '13px',
+                fontWeight: 500,
+                color: 'var(--text-secondary)',
+                marginBottom: '8px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '8px',
               }}
             >
-              <AlertOctagon size={14} color="var(--severity-high)" />
+              <AlertOctagon size={15} strokeWidth={1.5} color="var(--text-muted)" />
               <span>
-                Detection Rules Triggered (
-                {detail?.signatures?.length ??
-                  (detail?.detection_summary?.matched_rule_count ?? 1)}
-                )
+                Detection rules triggered (
+                {detail?.signatures?.length ?? (detail?.detection_summary?.matched_rule_count ?? 1)})
               </span>
             </h4>
 
             {loading && !detail ? (
-              <div style={{ padding: '14px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
-                Loading signature associations...
+              <div style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                Loading signature associations
               </div>
             ) : detail?.signatures && detail.signatures.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -311,29 +305,28 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '10px 14px',
-                      background: 'var(--bg-surface-elevated)',
+                      padding: '12px 16px',
+                      background: 'var(--bg-deep)',
                       border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-md)',
+                      borderRadius: 'var(--radius-lg)',
                     }}
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#38bdf8' }}>
+                        <span className="mono" style={{ fontSize: '12px', fontWeight: 500, color: 'var(--accent)' }}>
                           {sig.signature_id}
                         </span>
-                        <span style={{ fontSize: '0.8125rem', fontWeight: 600 }}>{sig.rule_name}</span>
+                        <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>
+                          {sig.rule_name}
+                        </span>
                       </div>
-                      <span className="mono" style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
+                      <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                         Category: {sig.category}
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Weight:</span>
-                      <span className="mono" style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--severity-high)' }}>
-                        +{sig.weight}
-                      </span>
+                    <div className="mono" style={{ fontSize: '13px', fontWeight: 500, color: 'var(--severity-high)' }}>
+                      +{sig.weight}
                     </div>
                   </div>
                 ))}
@@ -341,35 +334,34 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
             ) : (
               <div
                 style={{
-                  padding: '12px 14px',
-                  background: 'var(--bg-surface-elevated)',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '0.8125rem',
+                  padding: '12px 16px',
+                  background: 'var(--bg-deep)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-lg)',
+                  fontSize: '13px',
                   color: 'var(--text-secondary)',
                 }}
               >
-                Primary Vector: <strong className="mono">{attack.primary_category}</strong> (Score:{' '}
-                {attack.severity_score})
+                Primary vector: <span className="mono" style={{ color: 'var(--text-primary)' }}>{attack.primary_category}</span> (Score {attack.severity_score})
               </div>
             )}
           </div>
 
-          {/* Section 4: Forensic Reference & Evidence */}
+          {/* Section 4: Forensic Reference */}
           <div>
             <h4
               style={{
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                color: 'var(--text-muted)',
-                marginBottom: '10px',
+                fontSize: '13px',
+                fontWeight: 500,
+                color: 'var(--text-secondary)',
+                marginBottom: '8px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '8px',
               }}
             >
-              <Database size={14} color="#a855f7" />
-              <span>Forensic Evidence System of Record</span>
+              <Database size={15} strokeWidth={1.5} color="var(--text-muted)" />
+              <span>Forensic evidence record</span>
             </h4>
 
             <div
@@ -377,30 +369,30 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
                 gap: '12px',
-                padding: '14px',
-                background: 'var(--bg-surface-elevated)',
-                borderRadius: 'var(--radius-md)',
+                padding: '16px',
+                background: 'var(--bg-deep)',
+                borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border-subtle)',
               }}
             >
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>MongoDB Forensic Raw ID:</span>
-                <p className="mono" style={{ fontSize: '0.75rem', color: '#a855f7', marginTop: '2px' }}>
-                  {detail?.mongo_raw_id || 'Forensic Dump ID Pending'}
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>MongoDB raw ID</span>
+                <p className="mono" style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '4px' }}>
+                  {detail?.mongo_raw_id || 'Pending'}
                 </p>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>Schema Contract Version:</span>
-                <p className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Schema version</span>
+                <p className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                   {detail?.schema_version || '1.0.0'}
                 </p>
               </div>
 
               {detail?.user_agent && (
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>Ingress User-Agent:</span>
-                  <p className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px', wordBreak: 'break-all' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>User-Agent</span>
+                  <p className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px', wordBreak: 'break-all' }}>
                     {detail.user_agent}
                   </p>
                 </div>
@@ -413,15 +405,13 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
         <div
           style={{
             padding: '12px 20px',
-            background: 'var(--bg-surface-elevated)',
+            background: 'var(--bg-deep)',
             borderTop: '1px solid var(--border-subtle)',
             display: 'flex',
             justifyContent: 'flex-end',
-            borderBottomLeftRadius: 'var(--radius-lg)',
-            borderBottomRightRadius: 'var(--radius-lg)',
           }}
         >
-          <button onClick={onClose} className="soc-btn">
+          <button type="button" onClick={onClose} className="soc-btn">
             Close Panel
           </button>
         </div>

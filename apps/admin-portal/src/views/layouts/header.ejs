@@ -5,466 +5,146 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="/images/nowhere-logo.png">
-  <title>
-    <%= title %> | Nowhere Esports Admin Portal
-  </title>
+  <title><%= title %> | Nowhere Esports Operations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet">
-  <style>
-    :root {
-      --bg-primary: #07090e;
-      --bg-secondary: #0c111e;
-      --bg-card: rgba(15, 21, 35, 0.85);
-      --bg-card-hover: rgba(22, 30, 48, 0.95);
-      --accent: #ff2a4b;
-      --accent-hover: #ff4767;
-      --accent-glow: rgba(255, 42, 75, 0.35);
-      --accent-cyan: #38bdf8;
-      --accent-amber: #f59e0b;
-      --accent-purple: #c084fc;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: rgba(255, 255, 255, 0.1);
-      --border-red: rgba(255, 42, 75, 0.35);
-      --success: #30d158;
-      --warning: #ff9f0a;
-      --danger: #ff453a;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-primary);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    /* Ambient Cyber Glow */
-    body::before {
-      content: '';
-      position: fixed;
-      top: -15%;
-      left: 10%;
-      width: 650px;
-      height: 650px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 42, 75, 0.08) 0%, transparent 70%);
-      filter: blur(120px);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    body::after {
-      content: '';
-      position: fixed;
-      bottom: -15%;
-      right: 10%;
-      width: 550px;
-      height: 550px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.06) 0%, transparent 70%);
-      filter: blur(140px);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    /* Top Command Header */
-    header {
-      background: rgba(12, 17, 30, 0.92);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-
-    .header-top {
-      padding: 0.75rem 2rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 1.25rem;
-      text-decoration: none;
-      color: var(--text-main);
-    }
-
-    .brand-logo {
-      height: 48px;
-      width: auto;
-      filter: drop-shadow(0 0 16px rgba(255, 42, 75, 0.45));
-    }
-
-    .brand-titles h1 {
-      font-size: 1.2rem;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      background: linear-gradient(135deg, #fff 40%, #ff4767 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .brand-titles .subtitle {
-      font-size: 0.6875rem;
-      color: var(--accent);
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-
-    .quick-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0.5rem 1rem;
-      border-radius: 8px;
-      font-size: 0.8125rem;
-      font-weight: 700;
-      text-decoration: none;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .btn-public {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: var(--border);
-      color: #e2e8f0;
-    }
-
-    .btn-public:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.25);
-      color: #fff;
-    }
-
-    .btn-soc {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(37, 99, 235, 0.25));
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      color: #38bdf8;
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.15);
-    }
-
-    .btn-soc:hover {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(37, 99, 235, 0.4));
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
-      transform: translateY(-1px);
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #ff2a4b, #c8102e);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(255, 42, 75, 0.4);
-    }
-
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #ff4767, #e01235);
-      box-shadow: 0 6px 20px rgba(255, 42, 75, 0.6);
-      transform: translateY(-1px);
-    }
-
-    /* Sub Navigation Bar */
-    .header-nav {
-      padding: 0 2rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      overflow-x: auto;
-    }
-
-    .nav-tabs {
-      display: flex;
-      list-style: none;
-      gap: 0.5rem;
-    }
-
-    .nav-tabs a {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0.85rem 1.1rem;
-      color: var(--text-muted);
-      text-decoration: none;
-      font-size: 0.85rem;
-      font-weight: 700;
-      border-bottom: 2px solid transparent;
-      transition: all 0.2s ease;
-      white-space: nowrap;
-    }
-
-    .nav-tabs a:hover {
-      color: #fff;
-      border-bottom-color: rgba(255, 42, 75, 0.5);
-    }
-
-    .nav-tabs a.active {
-      color: #fff;
-      border-bottom-color: var(--accent);
-      background: linear-gradient(180deg, rgba(255, 42, 75, 0.08) 0%, transparent 100%);
-    }
-
-    .system-status {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      background: rgba(48, 209, 88, 0.12);
-      border: 1px solid rgba(48, 209, 88, 0.35);
-      color: var(--success);
-      font-weight: 700;
-    }
-
-    .status-pill .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--success);
-      box-shadow: 0 0 8px var(--success);
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-        transform: scale(1);
-      }
-
-      50% {
-        opacity: 0.4;
-        transform: scale(0.85);
-      }
-    }
-
-    /* Content Area */
-    main {
-      flex: 1;
-      padding: 2rem;
-      max-width: 1440px;
-      margin: 0 auto;
-      width: 100%;
-      position: relative;
-      z-index: 10;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.75rem;
-      margin-bottom: 1.75rem;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1.25rem;
-      padding-bottom: 0.85rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .card-title {
-      font-size: 1.15rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.875rem;
-      text-align: left;
-    }
-
-    th {
-      padding: 12px 14px;
-      color: var(--text-muted);
-      font-weight: 700;
-      text-transform: uppercase;
-      font-size: 0.72rem;
-      letter-spacing: 0.05em;
-      border-bottom: 1px solid var(--border);
-    }
-
-    td {
-      padding: 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    tr:hover td {
-      background: rgba(255, 255, 255, 0.02);
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .badge-live {
-      background: rgba(48, 209, 88, 0.15);
-      color: var(--success);
-      border: 1px solid rgba(48, 209, 88, 0.4);
-    }
-
-    .badge-warning {
-      background: rgba(255, 159, 10, 0.15);
-      color: var(--warning);
-      border: 1px solid rgba(255, 159, 10, 0.4);
-    }
-
-    .badge-danger {
-      background: rgba(255, 42, 75, 0.15);
-      color: var(--accent);
-      border: 1px solid rgba(255, 42, 75, 0.4);
-    }
-
-    .badge-cyan {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent-cyan);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-    }
-
-    .input-control {
-      width: 100%;
-      background: rgba(8, 12, 22, 0.8);
-      border: 1px solid var(--border);
-      padding: 0.7rem 1rem;
-      border-radius: 8px;
-      color: #fff;
-      font-size: 0.875rem;
-      outline: none;
-      transition: all 0.2s ease;
-    }
-
-    .input-control:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(255, 42, 75, 0.25);
-    }
-  </style>
+  <link rel="stylesheet" href="/css/portal.css">
 </head>
 
 <body>
-
-  <header>
-    <!-- Top Branding & Port Switches -->
-    <div class="header-top">
-      <a href="/" class="brand-group">
-        <img src="/images/nowhere-logo.png" alt="Nowhere Esports Logo" class="brand-logo" />
-        <div class="brand-titles">
-          <h1>NOWHERE ESPORTS</h1>
-          <div class="subtitle">ADMINISTRATIVE & OPERATIONS COMMAND PORTAL</div>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="portalSidebar" aria-label="Primary navigation">
+      <a href="/" class="brand-row">
+        <img src="/images/nowhere-logo.png" alt="Nowhere Esports" class="brand-logo" />
+        <div>
+          <div class="brand-name">Nowhere</div>
+          <div class="brand-sub">Admin operations</div>
         </div>
       </a>
 
-      <div class="quick-actions">
-        <a href="https://owhere-esports-portal.vercel.app/" target="_blank" class="btn btn-public"
-          title="Open NC Intranet">
-          <span>NC Intranet</span>
-        </a>
-
-        <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" class="btn btn-soc"
-          title="Open VIGILANCE Threat Intelligence Radar">
-          <span>SOC Radar</span>
-        </a>
-
-        <div
-          style="display: flex; align-items: center; gap: 8px; margin-left: 0.5rem; padding-left: 0.75rem; border-left: 1px solid var(--border);">
-          <div
-            style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ff9f0a); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.78rem; color: #fff; box-shadow: 0 0 12px rgba(255, 42, 75, 0.4);">
-            AD
-          </div>
-          <div>
-            <div style="font-size: 0.78rem; font-weight: 800; color: #fff;">SYS_ADMIN</div>
-            <div class="mono" style="font-size: 0.65rem; color: #ff9f0a; font-weight: 700;">CLEARANCE L4</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tabbed Navigation -->
-    <div class="header-nav">
-      <ul class="nav-tabs">
-        <li><a href="/" class="<%= currentTab === 'dashboard' ? 'active' : '' %>"> Command Deck</a></li>
-        <li><a href="/tournaments" class="<%= currentTab === 'tournaments' ? 'active' : '' %>"> Tournaments</a></li>
-        <li><a href="/servers" class="<%= currentTab === 'servers' ? 'active' : '' %>"> Match Server Fleet</a></li>
-        <li><a href="/security" class="<%= currentTab === 'security' ? 'active' : '' %>">Honeypot & Threat Sim</a>
+      <div class="nav-section-label">Operations</div>
+      <ul class="nav-list">
+        <li>
+          <a href="/" class="nav-link <%= currentTab === 'dashboard' ? 'active' : '' %>">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            </span>
+            <span>Command deck</span>
+          </a>
         </li>
-        <li><a href="/personnel" class="<%= currentTab === 'personnel' ? 'active' : '' %>"> Personnel & Access</a>
+        <li>
+          <a href="/tournaments" class="nav-link <%= currentTab === 'tournaments' ? 'active' : '' %>">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </span>
+            <span>Tournaments</span>
+          </a>
         </li>
-        <li><a href="/logs" class="<%= currentTab === 'logs' ? 'active' : '' %>"> Audit Logs</a></li>
+        <li>
+          <a href="/servers" class="nav-link <%= currentTab === 'servers' ? 'active' : '' %>">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+            </span>
+            <span>Match server fleet</span>
+          </a>
+        </li>
+        <li>
+          <a href="/security" class="nav-link <%= currentTab === 'security' ? 'active' : '' %>">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m14.5 9.5-5 5"/><path d="m9.5 9.5 5 5"/></svg>
+            </span>
+            <span>Honeypot &amp; threat sim</span>
+          </a>
+        </li>
+        <li>
+          <a href="/personnel" class="nav-link <%= currentTab === 'personnel' ? 'active' : '' %>">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span>Personnel &amp; access</span>
+          </a>
+        </li>
+        <li>
+          <a href="/logs" class="nav-link <%= currentTab === 'logs' ? 'active' : '' %>">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            </span>
+            <span>Audit logs</span>
+          </a>
+        </li>
       </ul>
 
-      <div class="system-status">
-        <div class="status-pill mono">
-          <span class="pulse-dot"></span>
-          <span>SYSTEMS OPERATIONAL</span>
+      <div class="nav-section-label">Connected endpoints</div>
+      <ul class="nav-list">
+        <li>
+          <a href="https://owhere-esports-portal.vercel.app/" target="_blank" rel="noreferrer" class="nav-link">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            </span>
+            <span>NC Intranet</span>
+            <svg class="nav-external-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </a>
+        </li>
+        <li>
+          <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" class="nav-link">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+            </span>
+            <span>SOC Radar</span>
+            <svg class="nav-external-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="operator-card">
+          <div class="operator-avatar mono">AD</div>
+          <div>
+            <div class="operator-name mono">SYS_ADMIN</div>
+            <div class="operator-role">Clearance L4</div>
+          </div>
         </div>
-        <span class="mono" id="liveClock" style="color: #cbd5e1; font-weight: 600;">--:--:-- UTC</span>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <script>
-    function updateClock() {
-      const now = new Date();
-      const el = document.getElementById('liveClock');
-      if (el) {
-        el.innerText = now.toTimeString().split(' ')[0] + ' UTC';
-      }
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
-  </script>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Toggle navigation">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <span class="topbar-context"><%= title %></span>
+        </div>
 
-  <main>
+        <div class="topbar-right">
+          <span class="status-inline">
+            <span class="status-dot status-dot--live" aria-hidden="true"></span>
+            <span>Systems operational</span>
+          </span>
+          <span class="mono" id="liveClock" style="font-size: 12px; color: var(--text-muted);">--:--:-- UTC</span>
+        </div>
+      </header>
+
+      <script>
+        function updateClock() {
+          const now = new Date();
+          const el = document.getElementById('liveClock');
+          if (el) {
+            el.textContent = now.toISOString().substring(11, 19) + ' UTC';
+          }
+        }
+        function toggleSidebar() {
+          const sb = document.getElementById('portalSidebar');
+          const bd = document.getElementById('sidebarBackdrop');
+          if (sb) sb.classList.toggle('open');
+          if (bd) bd.classList.toggle('open');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+      </script>
+
+      <main>

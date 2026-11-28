@@ -167,6 +167,7 @@ async def test_kafka_sse_consumer_lifecycle_startup_and_stop():
     mock_impl = MagicMock()
     mock_impl.start = AsyncMock()
     mock_impl.stop = AsyncMock()
+    mock_impl.getmany = AsyncMock(return_value={})
     mock_impl.fetch_batch = AsyncMock(return_value=[])
 
     consumer = KafkaSSEConsumer(consumer_impl=mock_impl)
@@ -176,9 +177,11 @@ async def test_kafka_sse_consumer_lifecycle_startup_and_stop():
 
     # Give event loop a cycle
     await asyncio.sleep(0.05)
+    assert consumer.is_connected is True
 
     await consumer.stop()
     assert consumer._running is False
+    assert consumer.is_connected is False
     mock_impl.stop.assert_awaited()
 
 

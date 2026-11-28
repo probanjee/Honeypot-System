@@ -1,49 +1,44 @@
-<%- include('../layouts/header', { title: 'System Audit Logs & Operational Trail', currentTab: 'logs' }) %>
+<%- include('../layouts/header', { title: 'Audit logs', currentTab: 'logs' }) %>
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1.5rem;">
+<div class="page-header">
   <div>
-    <div class="mono" style="font-size: 0.72rem; color: #c084fc; font-weight: 700; text-transform: uppercase; margin-bottom: 0.4rem;">
-      IMMUTABLE AUDIT TRAIL & SYSTEM LOGS
-    </div>
-    <h1 style="font-size: 2.2rem; font-weight: 900; text-transform: uppercase;">
-      Administrative Audit Trail
-    </h1>
-    <p style="color: var(--text-muted); font-size: 0.95rem;">
-      Cryptographically signed audit records of administrative logins, match operations, and server configuration changes.
-    </p>
+    <h1 class="page-title">Audit logs</h1>
+    <p class="page-subtitle">Operational trail of administrative actions, server cycles, and decoy trap captures</p>
   </div>
 </div>
 
-<div class="card" style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem;">
-  <table>
-    <thead>
-      <tr>
-        <th>Timestamp (UTC)</th>
-        <th>Operator</th>
-        <th>Action / Event</th>
-        <th>Target Component</th>
-        <th>IP Origin</th>
-        <th>Result</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% logs.forEach(function(log) { %>
+<div class="card card-flush">
+  <div class="table-wrap">
+    <table>
+      <thead>
         <tr>
-          <td style="color: var(--text-muted);"><%= log.time %></td>
-          <td><strong style="color: #fff;"><%= log.user %></strong></td>
-          <td style="color: <%= log.result === 'SUCCESS' ? 'var(--accent-cyan)' : 'var(--accent)' %>;"><%= log.action %></td>
-          <td><%= log.target %></td>
-          <td style="color: #94a3b8;"><%= log.ip %></td>
-          <td>
-            <span class="badge <%= log.result === 'SUCCESS' ? 'badge-live' : 'badge-danger' %>">
-              <%= log.result %>
-            </span>
-          </td>
+          <th>Timestamp (UTC)</th>
+          <th>Operator</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Source IP</th>
+          <th>Result</th>
         </tr>
-      <% }); %>
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        <% logs.forEach(function(log) { %>
+          <tr>
+            <td class="mono nowrap"><%= log.time %></td>
+            <td class="mono nowrap cell-primary"><%= log.user %></td>
+            <td class="cell-primary"><%= log.action %></td>
+            <td class="mono"><%= log.target %></td>
+            <td class="mono nowrap"><%= log.ip %></td>
+            <td class="nowrap">
+              <span class="status-tag <%= log.result === 'SUCCESS' ? 'status-tag--live' : (log.result === 'CAPTURED' ? 'status-tag--warn' : 'status-tag--danger') %>">
+                <span class="status-dot <%= log.result === 'SUCCESS' ? 'status-dot--live' : (log.result === 'CAPTURED' ? 'status-dot--warn' : 'status-dot--danger') %>" aria-hidden="true"></span>
+                <span><%= log.result %></span>
+              </span>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <%- include('../layouts/footer') %>
-

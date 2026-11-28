@@ -39,15 +39,22 @@ class KafkaSSEConsumer:
         self.bootstrap_servers = bootstrap_servers or settings.kafka_bootstrap_servers
         self.group_id = group_id or settings.kafka_group_id
         self._consumer = consumer_impl
+        self._connected = False
         self._running = False
         self._task: Optional[asyncio.Task] = None
         self._stop_event = asyncio.Event()
+
+    @property
+    def is_connected(self) -> bool:
+        """Whether the consumer most recently established a broker connection."""
+        return self._connected
 
     async def start(self) -> None:
         """Launches the consumer background task via application lifespan."""
         if self._running:
             return
         self._running = True
+        self._connected = False
         self._stop_event.clear()
         self._task = asyncio.create_task(self._consume_loop(), name="kafka-sse-consumer")
         logger.info(
@@ -62,6 +69,7 @@ class KafkaSSEConsumer:
         if not self._running:
             return
         self._running = False
+        self._connected = False
         self._stop_event.set()
 
         if self._task and not self._task.done():
@@ -83,12 +91,19 @@ class KafkaSSEConsumer:
     async def _init_consumer(self) -> bool:
         """Initializes and starts the underlying aiokafka consumer."""
         if self._consumer is not None:
-            if hasattr(self._consumer, "start"):
-                await self._consumer.start()
-            return True
+            try:
+                if hasattr(self._consumer, "start"):
+                    await self._consumer.start()
+                self._connected = True
+                return True
+            except Exception as exc:
+                self._connected = False
+                logger.warning("kafka_consumer_start_failed", error=str(exc))
+                return False
 
+        candidate = None
         try:
-            self._consumer = AIOKafkaConsumer(
+            candidate = AIOKafkaConsumer(
                 self.topic,
                 bootstrap_servers=self.bootstrap_servers,
                 group_id=self.group_id,
@@ -99,16 +114,31 @@ class KafkaSSEConsumer:
                 max_poll_records=50,
                 request_timeout_ms=10000
             )
-            await self._consumer.start()
+            await candidate.start()
+            self._consumer = candidate
+            self._connected = True
             logger.info("aiokafka_connection_established", topic=self.topic)
             return True
+        except asyncio.CancelledError:
+            self._connected = False
+            if candidate is not None and hasattr(candidate, "stop"):
+                try:
+                    await candidate.stop()
+                except Exception as stop_exc:
+                    logger.warning("kafka_cancelled_consumer_cleanup_error", error=str(stop_exc))
+            raise
         except Exception as exc:
             logger.warning(
                 "kafka_broker_connection_failed_will_retry",
                 servers=self.bootstrap_servers,
                 error=str(exc)
             )
-            self._consumer = None
+            self._connected = False
+            if candidate is not None and hasattr(candidate, "stop"):
+                try:
+                    await candidate.stop()
+                except Exception as stop_exc:
+                    logger.warning("kafka_failed_consumer_cleanup_error", error=str(stop_exc))
             return False
 
     async def process_record(self, record: Any) -> bool:
@@ -175,7 +205,7 @@ class KafkaSSEConsumer:
 
         while self._running and not self._stop_event.is_set():
             # Ensure consumer connection
-            if self._consumer is None:
+            if not self._connected:
                 connected = await self._init_consumer()
                 if not connected:
                     await asyncio.sleep(retry_delay)
@@ -188,17 +218,23 @@ class KafkaSSEConsumer:
                 # Fetch next batch of records
                 if hasattr(self._consumer, "getmany"):
                     message_map = await self._consumer.getmany(timeout_ms=1000, max_records=20)
+                    processed_batch_size = 0
                     for tp, records in message_map.items():
                         for record in records:
                             if not self._running:
                                 break
                             await self.process_record(record)
+                            processed_batch_size += 1
+                    if processed_batch_size == 0:
+                        await asyncio.sleep(0.05)
                 elif hasattr(self._consumer, "fetch_batch"):
                     records = await self._consumer.fetch_batch(max_records=20, timeout_ms=1000)
                     for record in records:
                         if not self._running:
                             break
                         await self.process_record(record)
+                    if not records:
+                        await asyncio.sleep(0.05)
                 elif hasattr(self._consumer, "__aiter__"):
                     async for record in self._consumer:
                         if not self._running:
@@ -211,6 +247,7 @@ class KafkaSSEConsumer:
                 break
             except Exception as exc:
                 logger.warning("kafka_consumption_error_reconnecting", error=str(exc))
+                self._connected = False
                 if self._consumer and hasattr(self._consumer, "stop"):
                     try:
                         await self._consumer.stop()

@@ -66,12 +66,26 @@ def create_app() -> FastAPI:
         expose_headers=["Content-Type", "Last-Event-ID"]
     )
 
+    @app.get("/", tags=["Service"], summary="Service entry point")
+    async def service_root():
+        """Provide stable links without implying dependency health."""
+        return {
+            "service": settings.service_name,
+            "version": settings.service_version,
+            "status": "available",
+            "endpoints": {
+                "health": f"{settings.api_prefix}/health",
+                "docs": "/docs",
+                "openapi": "/openapi.json",
+            },
+        }
+
     # ── Safe Global Error Handlers ────────────────────────────────────────────
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
         logger.warning("request_validation_failed", path=request.url.path, errors=exc.errors())
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
                 "detail": "Request parameter validation failed",
                 "errors": [

@@ -1,13 +1,9 @@
-
-
 import React from 'react';
 import {
-  Activity,
-  Radio,
   RefreshCw,
   Pause,
   Play,
-  Server,
+  ExternalLink,
 } from 'lucide-react';
 import type { SSEConnectionStatus } from '../../types/stream';
 import { ThemeToggle } from './ThemeToggle';
@@ -15,6 +11,10 @@ import { VigilanceLogo } from './VigilanceLogo';
 
 interface HeaderProps {
   backendReachable: boolean;
+  backendStatus?: string;
+  databaseBackend?: string;
+  databaseStatus?: string;
+  kafkaStatus?: string;
   streamStatus: SSEConnectionStatus;
   lastUpdated: Date | null;
   isStreamPaused: boolean;
@@ -27,6 +27,10 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   backendReachable,
+  backendStatus = 'UNKNOWN',
+  databaseBackend = 'Database',
+  databaseStatus = 'unknown',
+  kafkaStatus = 'unknown',
   streamStatus,
   lastUpdated,
   isStreamPaused,
@@ -41,170 +45,122 @@ export const Header: React.FC<HeaderProps> = ({
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
 
+  const dependencyConnection = (value?: string) => {
+    if (!value || value.toLowerCase() === 'unknown') return 'CONNECTING';
+    return value.toLowerCase() === 'healthy' ? 'CONNECTED' : 'DISCONNECTED';
+  };
+  const restConnection = backendStatus === 'UNKNOWN'
+    ? 'CONNECTING'
+    : backendReachable
+      ? 'CONNECTED'
+      : 'DISCONNECTED';
+
   return (
-    <header className="soc-panel" style={{ marginBottom: '20px', borderRadius: 'var(--radius-lg)' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '16px 24px',
-          flexWrap: 'wrap',
-          gap: '16px',
-        }}
-      >
-        {/* Left: Branding & Subtitle */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div
-            style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: 'var(--radius-md)',
-              background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(99, 102, 241, 0.35))',
-              border: '1px solid rgba(255, 255, 255, 0.25)',
-              borderTop: '1px solid rgba(255, 255, 255, 0.5)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: 'var(--shadow-glow), inset 0 1px 2px rgba(255, 255, 255, 0.3)',
-              flexShrink: 0,
-            }}
-          >
-            <VigilanceLogo size={28} theme={theme} />
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1
-                style={{
-                  fontSize: '1.4rem',
-                  fontWeight: 900,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
-                  background: 'var(--brand-title-gradient)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-              >
-                VIGILANCE
-              </h1>
-            </div>
-            <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
-              Nowhere Esports Network Telemetry & Real-Time Threat Intelligence
-            </p>
-          </div>
+    <header className="soc-header">
+      <div className="soc-brand">
+        <VigilanceLogo size={28} theme={theme} />
+        <div>
+          <h1 className="soc-brand-title">VIGILANCE</h1>
+          <p className="soc-brand-sub">Nowhere Esports threat telemetry</p>
+        </div>
+      </div>
+
+      <div className="soc-telemetry-strip">
+        <div className="soc-telemetry-item">
+          <span>REST API:</span>
+          <span className={`status-dot ${restConnection}`} />
+          <span className="mono" style={{ color: 'var(--text-primary)' }}>
+            {restConnection === 'DISCONNECTED' ? 'UNREACHABLE' : restConnection}
+          </span>
         </div>
 
-        {/* Center: Unified Real-Time Telemetry Bar */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            height: '36px',
-            padding: '0 14px',
-            borderRadius: 'var(--radius-pill)',
-            background: 'var(--pill-bg)',
-            border: '1px solid var(--border-subtle)',
-            borderTop: '1px solid var(--border-strong)',
-            boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.25)',
-            gap: '12px',
-          }}
+        <span className="soc-telemetry-divider" aria-hidden="true" />
+
+        <div className="soc-telemetry-item">
+          <span>{databaseBackend}:</span>
+          <span className={`status-dot ${dependencyConnection(databaseStatus)}`} />
+          <span className="mono" style={{ color: 'var(--text-primary)' }}>
+            {dependencyConnection(databaseStatus)}
+          </span>
+        </div>
+
+        <span className="soc-telemetry-divider" aria-hidden="true" />
+
+        <div className="soc-telemetry-item">
+          <span>Kafka:</span>
+          <span className={`status-dot ${dependencyConnection(kafkaStatus)}`} />
+          <span className="mono" style={{ color: 'var(--text-primary)' }}>
+            {dependencyConnection(kafkaStatus)}
+          </span>
+        </div>
+
+        <span className="soc-telemetry-divider" aria-hidden="true" />
+
+        <div className="soc-telemetry-item">
+          <span>Browser SSE:</span>
+          <span className={`status-dot ${streamStatus}`} />
+          <span className="mono" style={{ color: 'var(--text-primary)' }}>
+            {streamStatus}
+          </span>
+        </div>
+
+        <span className="soc-telemetry-divider" aria-hidden="true" />
+
+        <div className="soc-telemetry-item">
+          <span style={{ color: 'var(--text-muted)' }}>Updated:</span>
+          <span className="mono" style={{ color: 'var(--text-secondary)' }}>
+            {formatTime(lastUpdated)}
+          </span>
+        </div>
+      </div>
+
+      <div className="soc-header-actions">
+        <a
+          href="https://owhere-esports-portal.vercel.app/"
+          target="_blank"
+          rel="noreferrer"
+          className="soc-btn"
+          title="Open NC Intranet decoy target"
         >
-          {/* Backend Status */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Server size={14} color="var(--text-muted)" />
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>REST API:</span>
-            <span className={`pulse-dot ${backendReachable ? 'CONNECTED' : 'DISCONNECTED'}`} />
-            <span className="mono" style={{ fontSize: '0.72rem', fontWeight: 700 }}>
-              {backendReachable ? 'CONNECTED' : 'UNREACHABLE'}
-            </span>
-          </div>
+          <span>NC Intranet</span>
+          <ExternalLink size={14} strokeWidth={1.5} color="var(--text-muted)" />
+        </a>
 
-          <span style={{ width: '1px', height: '14px', background: 'var(--border-subtle)' }} />
+        {onToggleTheme && <ThemeToggle theme={theme} onToggle={onToggleTheme} />}
 
-          {/* SSE Stream Status */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Radio size={14} color={streamStatus === 'CONNECTED' ? '#30d158' : 'var(--text-muted)'} />
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Kafka → SSE:</span>
-            <span className={`pulse-dot ${streamStatus}`} />
-            <span className="mono" style={{ fontSize: '0.72rem', fontWeight: 700 }}>
-              {streamStatus}
-            </span>
-          </div>
-
-          <span style={{ width: '1px', height: '14px', background: 'var(--border-subtle)' }} />
-
-          {/* Last Refresh */}
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Activity size={13} color="var(--text-muted)" />
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Updated:</span>
-            <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-              {formatTime(lastUpdated)}
-            </span>
-          </div>
-        </div>
-
-        {/* Right: Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* Nowhere Esports Intranet & Control Center Shortcut */}
-          <a
-            href="https://owhere-esports-portal.vercel.app/"
-            target="_blank"
-            rel="noreferrer"
-            className="soc-btn"
-            style={{
-              height: '36px',
-              textDecoration: 'none',
-              background: 'linear-gradient(135deg, rgba(255, 42, 75, 0.12), rgba(200, 16, 46, 0.18))',
-              border: '1px solid rgba(255, 42, 75, 0.35)',
-              color: '#ff4767',
-              fontWeight: 700,
-              gap: '6px',
-            }}
-            title="Open NC Intranet & Decoy Match Operations"
-          >
-            <img
-              src="/images/nowhere-logo.png"
-              alt="Nowhere"
-              style={{ width: '15px', height: '15px', objectFit: 'contain' }}
-            />
-            <span>NC Intranet</span>
-          </a>
-
-          {/* Apple Liquid Glass Theme Toggle */}
-          {onToggleTheme && (
-            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+        <button
+          type="button"
+          onClick={onTogglePause}
+          className={`soc-btn ${isStreamPaused ? 'soc-btn-primary' : ''}`}
+          title={isStreamPaused ? 'Resume live updates' : 'Pause live updates'}
+        >
+          {isStreamPaused ? (
+            <>
+              <Play size={14} strokeWidth={1.5} />
+              <span>Resume Feed</span>
+            </>
+          ) : (
+            <>
+              <Pause size={14} strokeWidth={1.5} />
+              <span>Pause Feed</span>
+            </>
           )}
+        </button>
 
-          {/* Stream Pause/Resume Toggle */}
-          <button
-            onClick={onTogglePause}
-            className={`soc-btn ${isStreamPaused ? 'soc-btn-primary' : ''}`}
-            title={isStreamPaused ? 'Resume live visual updates' : 'Pause visual updates'}
-          >
-            {isStreamPaused ? (
-              <>
-                <Play size={13} />
-                <span>Resume Feed</span>
-              </>
-            ) : (
-              <>
-                <Pause size={13} />
-                <span>Pause Feed</span>
-              </>
-            )}
-          </button>
-
-          {/* Refresh Button */}
-          <button
-            onClick={onRefreshAll}
-            disabled={isRefreshing}
-            className="soc-btn"
-            title="Refresh analytics and attack history"
-          >
-            <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
-            <span>Refresh</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onRefreshAll}
+          disabled={isRefreshing}
+          className="soc-btn"
+          title="Refresh analytics and attack history"
+        >
+          <RefreshCw
+            size={14}
+            strokeWidth={1.5}
+            className={isRefreshing ? 'spin-icon' : ''}
+          />
+          <span>Refresh</span>
+        </button>
       </div>
     </header>
   );

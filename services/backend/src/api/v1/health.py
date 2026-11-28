@@ -13,6 +13,7 @@ from ...database import get_db, check_db_health
 from ...schemas.health import HealthResponse, ComponentHealth
 from ..dependencies import get_event_broadcaster
 from ...services.sse_broadcaster import SSEBroadcaster
+from ...services.kafka_consumer import kafka_sse_consumer
 
 router = APIRouter(tags=["Health"])
 
@@ -31,7 +32,13 @@ async def get_health(
     now = datetime.now(timezone.utc)
     components = {}
 
-    # Probe Database Connectivity
+    # Probe the database bound to this request session so health reports the
+    # actual driver in use (including SQLite in local development and tests).
+    db_backend = db.get_bind().dialect.name
+    db_backend_label = {
+        "postgresql": "PostgreSQL",
+        "sqlite": "SQLite",
+    }.get(db_backend, db_backend.upper())
     start_t = time.perf_counter()
     is_db_healthy = await check_db_health(db)
     db_latency = (time.perf_counter() - start_t) * 1000.0
@@ -39,15 +46,26 @@ async def get_health(
     if is_db_healthy:
         components["database"] = ComponentHealth(
             status="healthy",
+            backend=db_backend_label,
             latency_ms=round(db_latency, 2),
-            message="PostgreSQL connection responsive"
+            message=f"{db_backend_label} connection responsive"
         )
     else:
         components["database"] = ComponentHealth(
             status="unhealthy",
+            backend=db_backend_label,
             latency_ms=round(db_latency, 2),
-            message="PostgreSQL ping query failed or timed out"
+            message=f"{db_backend_label} ping query failed or timed out"
         )
+
+    # Kafka health is based on the consumer's successful broker connection,
+    # not merely on the retry task being alive.
+    kafka_connected = kafka_sse_consumer.is_connected
+    components["kafka"] = ComponentHealth(
+        status="healthy" if kafka_connected else "unhealthy",
+        message=("Kafka broker connection established" if kafka_connected
+                 else "Kafka broker disconnected; reconnecting")
+    )
 
     # Check SSE Broadcaster state
     broadcaster_running = getattr(broadcaster, "_running", True)
@@ -60,6 +78,8 @@ async def get_health(
     if not is_db_healthy:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         overall_status = "unhealthy"
+    elif not kafka_connected or not broadcaster_running:
+        overall_status = "degraded"
     else:
         overall_status = "healthy"
 

@@ -1,8 +1,5 @@
-
-
 import React, { useState } from 'react';
 import { Header } from './components/layout/Header';
-import { LoadingScreen } from './components/layout/LoadingScreen';
 import { SummaryCards } from './components/analytics/SummaryCards';
 import { SeverityCharts } from './components/analytics/SeverityCharts';
 import { AttackGeoMap } from './components/map/AttackGeoMap';
@@ -16,10 +13,8 @@ import { useSSEStream } from './hooks/useSSEStream';
 import type { AttackListItem } from './types/attacks';
 
 export const App: React.FC = () => {
-  // 1. Backend & Component Health
-  const { isBackendReachable, checkHealth } = useHealth();
+  const { isBackendReachable, status: backendStatus, components: healthComponents, checkHealth } = useHealth();
 
-  // 2. Analytical Metrics
   const {
     summary,
     windowOption,
@@ -30,7 +25,6 @@ export const App: React.FC = () => {
     refresh: refreshAnalytics,
   } = useAnalytics('24h');
 
-  // 3. Historical Attack Database
   const {
     attacks: historicalAttacks,
     filters,
@@ -46,7 +40,6 @@ export const App: React.FC = () => {
     refresh: refreshAttacks,
   } = useAttacks({ limit: 20 });
 
-  // 4. Real-Time Kafka → SSE Live Stream
   const {
     liveAttacks,
     streamState,
@@ -54,13 +47,8 @@ export const App: React.FC = () => {
     togglePause: onTogglePause,
   } = useSSEStream(200);
 
-  // 5. Selected Attack for Forensic Detail Modal
   const [selectedAttack, setSelectedAttack] = useState<AttackListItem | null>(null);
 
-  // 6. Startup Glass Loading Screen
-  const [showLoadingScreen, setShowLoadingScreen] = useState<boolean>(true);
-
-  // 7. Theme Management (Liquid Glass Dark & Light)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return (localStorage.getItem('vigilance_theme') as 'light' | 'dark') || 'dark';
   });
@@ -77,7 +65,6 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  // Global Refresh Handler
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const handleRefreshAll = async () => {
     setIsRefreshing(true);
@@ -85,8 +72,14 @@ export const App: React.FC = () => {
     setIsRefreshing(false);
   };
 
-  // Combine live attacks with historical attacks for the map visualization
-  // Deduplicate by ID
+  const wasBackendReachable = React.useRef(isBackendReachable);
+  React.useEffect(() => {
+    if (!wasBackendReachable.current && isBackendReachable) {
+      refreshAttacks();
+    }
+    wasBackendReachable.current = isBackendReachable;
+  }, [isBackendReachable, refreshAttacks]);
+
   const combinedMapAttacks = React.useMemo(() => {
     const map = new Map<string, AttackListItem>();
     liveAttacks.forEach((a) => map.set(a.id, a));
@@ -97,78 +90,70 @@ export const App: React.FC = () => {
   }, [liveAttacks, historicalAttacks]);
 
   return (
-    <>
-      {showLoadingScreen && (
-        <LoadingScreen onLoaded={() => setShowLoadingScreen(false)} minDurationMs={1800} />
-      )}
-      <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '24px 20px' }}>
-        {/* 1. Header & Live Connection Status */}
-        <Header
-          backendReachable={isBackendReachable}
-          streamStatus={streamState.status}
-          lastUpdated={lastUpdated}
-          isStreamPaused={isStreamPaused}
-          onTogglePause={onTogglePause}
-          onRefreshAll={handleRefreshAll}
-          isRefreshing={isRefreshing}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-        />
+    <div className="soc-shell">
+      <Header
+        backendReachable={isBackendReachable}
+        backendStatus={backendStatus}
+        databaseBackend={healthComponents.database?.backend}
+        databaseStatus={healthComponents.database?.status}
+        kafkaStatus={healthComponents.kafka?.status}
+        streamStatus={streamState.status}
+        lastUpdated={lastUpdated}
+        isStreamPaused={isStreamPaused}
+        onTogglePause={onTogglePause}
+        onRefreshAll={handleRefreshAll}
+        isRefreshing={isRefreshing}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
 
-        {/* 2. Analytical Summary Metrics */}
-        <SummaryCards
-          summary={summary}
-          loading={analyticsLoading}
-          error={analyticsError}
-          windowOption={windowOption}
-          onChangeWindow={changeWindow}
-        />
+      <SummaryCards
+        summary={summary}
+        loading={analyticsLoading}
+        error={analyticsError}
+        windowOption={windowOption}
+        onChangeWindow={changeWindow}
+      />
 
-        {/* 3. Middle Section: Severity Visualizations + Geographic Map */}
-        <SeverityCharts summary={summary} loading={analyticsLoading} />
-
+      <div className="soc-analytics-grid">
         <AttackGeoMap
           attacks={combinedMapAttacks}
           onSelectAttack={(attack) => setSelectedAttack(attack)}
           theme={theme}
+          loading={attacksLoading}
+          error={attacksError}
+          streamStatus={streamState.status}
         />
+        <SeverityCharts summary={summary} loading={analyticsLoading} error={analyticsError} />
+      </div>
 
-        {/* 4. Bottom Section: Search & Filters + Live Attack Feed Table */}
-        <div className="soc-panel" style={{ overflow: 'hidden' }}>
-          <div className="soc-panel-header">
-            <div className="soc-panel-title">
-              <span>Threat Activity Stream & Archive</span>
-            </div>
-          </div>
-
+      <LiveAttackFeed
+        liveAttacks={liveAttacks}
+        historicalAttacks={historicalAttacks}
+        loading={attacksLoading}
+        error={attacksError}
+        isStreamPaused={isStreamPaused}
+        streamStatus={streamState.status}
+        hasMore={hasMore}
+        canPrev={canPrev}
+        pageNumber={pageNumber}
+        onNextPage={nextPage}
+        onPrevPage={prevPage}
+        onSelectAttack={(attack) => setSelectedAttack(attack)}
+        filterBar={
           <AttackFiltersBar
             filters={filters}
             onUpdateFilters={updateFilters}
             onResetFilters={resetFilters}
           />
+        }
+      />
 
-          <LiveAttackFeed
-            liveAttacks={liveAttacks}
-            historicalAttacks={historicalAttacks}
-            loading={attacksLoading}
-            error={attacksError}
-            isStreamPaused={isStreamPaused}
-            hasMore={hasMore}
-            canPrev={canPrev}
-            pageNumber={pageNumber}
-            onNextPage={nextPage}
-            onPrevPage={prevPage}
-            onSelectAttack={(attack) => setSelectedAttack(attack)}
-          />
-        </div>
-
-        {/* 5. Forensic Detail Modal */}
-        <AttackDetailModal
-          attack={selectedAttack}
-          onClose={() => setSelectedAttack(null)}
-        />
-      </div>
-    </>
+      <AttackDetailModal
+        attack={selectedAttack}
+        onClose={() => setSelectedAttack(null)}
+      />
+    </div>
   );
 };
 

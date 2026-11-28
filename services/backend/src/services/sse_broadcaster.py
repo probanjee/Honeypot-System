@@ -166,8 +166,6 @@ class SSEBroadcaster:
         elif last_event_id and db_session is not None:
             replayed_items = await self.fetch_replay_events(db_session, last_event_id)
 
-        disconnect_task = asyncio.create_task(request.is_disconnected())
-
         try:
             for item_data in replayed_items:
                 eid_str = str(item_data.get("id") or item_data.get("event_id"))
@@ -183,24 +181,23 @@ class SSEBroadcaster:
 
             # ── 2. Live Stream Phase with Heartbeats (ZERO DB connection held) ─
             while True:
-                if disconnect_task.done() and disconnect_task.result():
+                if await request.is_disconnected():
                     logger.info("sse_client_disconnected_detected")
                     break
 
-                queue_task = asyncio.create_task(client_queue.get())
-                done, pending = await asyncio.wait(
-                    [queue_task, disconnect_task],
-                    timeout=settings.sse_heartbeat_interval_seconds,
-                    return_when=asyncio.FIRST_COMPLETED
-                )
+                try:
+                    event_data = await asyncio.wait_for(
+                        client_queue.get(),
+                        timeout=settings.sse_heartbeat_interval_seconds,
+                    )
+                except asyncio.TimeoutError:
+                    if await request.is_disconnected():
+                        logger.info("sse_client_disconnected_detected")
+                        break
+                    yield self.format_keepalive()
+                    continue
 
-                if disconnect_task in done and disconnect_task.result():
-                    queue_task.cancel()
-                    logger.info("sse_client_disconnected_detected")
-                    break
-
-                if queue_task in done:
-                    event_data = queue_task.result()
+                if event_data:
                     eid_str = str(event_data.get("id") or event_data.get("event_id"))
                     # Deduplicate in case event arrived during replay
                     if mark_seen(eid_str):
@@ -209,15 +206,10 @@ class SSEBroadcaster:
                             event_type="attack.created",
                             data=event_data
                         )
-                else:
-                    queue_task.cancel()
-                    yield self.format_keepalive()
 
         except asyncio.CancelledError:
             logger.info("sse_client_connection_cancelled")
         finally:
-            if not disconnect_task.done():
-                disconnect_task.cancel()
             await self.unregister(client_queue)
 
 

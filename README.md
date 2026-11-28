@@ -12,6 +12,11 @@
 
 <br/>
 
+### Live Deployments
+**[Nowhere](https://owhere-esports-portal.vercel.app/)** • **[Admin Nowhere](https://honeypot-system-rho.vercel.app/)** • **[Radar](https://vigilance-soc-radar.vercel.app/)**
+
+<br/>
+
 **[Live Deployments](#-live-cloud-deployments)** •
 **[Architecture](#1-system-architecture)** •
 **[Kafka Event Backbone](#2-apache-kafka-event-driven-backbone)** •
@@ -38,9 +43,9 @@ The VIGILANCE ecosystem is deployed and accessible across high-availability serv
 
 | Component | Production URL | Description |
 | :--- | :--- | :--- |
-| **NC Intranet** (Decoy Honeypot) | **[https://owhere-esports-portal.vercel.app/](https://owhere-esports-portal.vercel.app/)** | Public-facing esports tournament hub with Fan & Player Portal, live streams, OTP verification, and canary traps. |
-| **Nowhere Admin Portal** | **[https://honeypot-system-rho.vercel.app/](https://honeypot-system-rho.vercel.app/)** | Dedicated executive management console & synthetic adversarial probe dispatcher. |
-| **VIGILANCE SOC Radar** | **[https://vigilance-soc-radar.vercel.app/](https://vigilance-soc-radar.vercel.app/)** | Real-time security operations center dashboard streaming Kafka-ingested threats via SSE. |
+| **nowhere** (NC Intranet / Decoy Honeypot) | **[https://owhere-esports-portal.vercel.app/](https://owhere-esports-portal.vercel.app/)** | Public-facing esports tournament hub with Fan & Player Portal, live streams, OTP verification, and canary traps. |
+| **admin nowhere** (Nowhere Admin Portal) | **[https://honeypot-system-rho.vercel.app/](https://honeypot-system-rho.vercel.app/)** | Dedicated executive management console & synthetic adversarial probe dispatcher. |
+| **rader** (VIGILANCE SOC Threat Radar) | **[https://vigilance-soc-radar.vercel.app/](https://vigilance-soc-radar.vercel.app/)** | Real-time security operations center dashboard streaming Kafka-ingested threats via SSE. |
 
 ---
 

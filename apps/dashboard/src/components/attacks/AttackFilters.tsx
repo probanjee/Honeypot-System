@@ -1,5 +1,3 @@
-
-
 import React, { useState } from 'react';
 import { Filter, Search, RotateCcw } from 'lucide-react';
 import type { AttackFilters, SeverityLevel } from '../../types/attacks';
@@ -45,24 +43,34 @@ export const AttackFiltersBar: React.FC<AttackFiltersProps> = ({
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '12px',
-        padding: '14px 22px',
-        background: 'var(--filter-bar-bg)',
+        padding: '12px 20px',
+        background: 'var(--bg-deep)',
         borderBottom: '1px solid var(--border-subtle)',
       }}
     >
       {/* Left: Filter Controls */}
-      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)' }}>
-          <Filter size={15} />
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase' }}>Filter:</span>
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            color: 'var(--text-muted)',
+            marginRight: '4px',
+          }}
+          aria-hidden="true"
+        >
+          <Filter size={15} strokeWidth={1.5} />
+        </span>
 
-        {/* Severity Selector */}
         <select
+          aria-label="Filter by severity"
           value={filters.severity || ''}
-          onChange={(e) => onUpdateFilters({ severity: (e.target.value as SeverityLevel) || undefined })}
+          onChange={(e) =>
+            onUpdateFilters({ severity: (e.target.value as SeverityLevel) || undefined })
+          }
           className="soc-input"
-          style={{ minWidth: '130px' }}
+          style={{ minWidth: '140px' }}
         >
           <option value="">All Severities</option>
           <option value="CRITICAL">Critical</option>
@@ -72,22 +80,23 @@ export const AttackFiltersBar: React.FC<AttackFiltersProps> = ({
           <option value="INFORMATIONAL">Informational</option>
         </select>
 
-        {/* Source IP Search Form */}
         <form onSubmit={handleIpSearch} style={{ display: 'flex', alignItems: 'center' }}>
           <div style={{ position: 'relative' }}>
             <input
               type="text"
-              placeholder="Search Source IP..."
+              aria-label="Filter by source IP"
+              placeholder="Search source IP"
               value={ipInput}
               onChange={(e) => setIpInput(e.target.value)}
               className="soc-input mono"
-              style={{ paddingRight: '28px', width: '160px' }}
+              style={{ paddingRight: '32px', width: '180px' }}
             />
             <button
               type="submit"
+              aria-label="Submit source IP filter"
               style={{
                 position: 'absolute',
-                right: '6px',
+                right: '8px',
                 top: '50%',
                 transform: 'translateY(-50%)',
                 background: 'transparent',
@@ -96,28 +105,34 @@ export const AttackFiltersBar: React.FC<AttackFiltersProps> = ({
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
+                padding: 0,
               }}
             >
-              <Search size={14} />
+              <Search size={14} strokeWidth={1.5} />
             </button>
           </div>
         </form>
 
-        {/* Country Code Filter */}
         <input
           type="text"
-          placeholder="Country (e.g. DE)"
+          aria-label="Filter by country code"
+          placeholder="Country (DE)"
           value={countryInput}
           maxLength={2}
           onChange={(e) => handleCountryChange(e.target.value)}
           className="soc-input mono"
-          style={{ width: '110px', textTransform: 'uppercase' }}
+          style={{ width: '124px' }}
         />
 
-        {/* Score Threshold Filter */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Min Score:</span>
+          <label
+            htmlFor="minScoreInput"
+            style={{ fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}
+          >
+            Min score
+          </label>
           <input
+            id="minScoreInput"
             type="number"
             min={0}
             max={100}
@@ -128,36 +143,38 @@ export const AttackFiltersBar: React.FC<AttackFiltersProps> = ({
               onUpdateFilters({ min_score: val });
             }}
             className="soc-input mono"
-            style={{ width: '64px' }}
+            style={{ width: '68px' }}
           />
         </div>
 
-        {/* Signature Filter */}
         <input
           type="text"
-          placeholder="Signature ID..."
+          aria-label="Filter by signature ID"
+          placeholder="Signature ID"
           value={sigInput}
           onChange={(e) => {
             setSigInput(e.target.value);
             onUpdateFilters({ signature: e.target.value.trim() || undefined });
           }}
           className="soc-input mono"
-          style={{ width: '130px' }}
+          style={{ width: '148px' }}
         />
       </div>
 
-      {/* Right: Reset Action & Sort */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      {/* Right: Sort & Reset */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <select
+          aria-label="Sort order"
           value={filters.sort || 'desc'}
           onChange={(e) => onUpdateFilters({ sort: e.target.value as 'desc' | 'asc' })}
           className="soc-input"
         >
-          <option value="desc">Newest First</option>
-          <option value="asc">Oldest First</option>
+          <option value="desc">Newest first</option>
+          <option value="asc">Oldest first</option>
         </select>
 
         <select
+          aria-label="Page size"
           value={filters.limit || 20}
           onChange={(e) => onUpdateFilters({ limit: parseInt(e.target.value, 10) })}
           className="soc-input"
@@ -167,8 +184,8 @@ export const AttackFiltersBar: React.FC<AttackFiltersProps> = ({
           <option value={50}>50 / page</option>
         </select>
 
-        <button onClick={handleReset} className="soc-btn" title="Reset all filters">
-          <RotateCcw size={13} />
+        <button type="button" onClick={handleReset} className="soc-btn" title="Reset all filters">
+          <RotateCcw size={14} strokeWidth={1.5} />
           <span>Reset</span>
         </button>
       </div>

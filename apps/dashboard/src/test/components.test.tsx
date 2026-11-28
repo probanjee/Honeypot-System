@@ -92,6 +92,10 @@ describe('Header Component', () => {
     render(
       <Header
         backendReachable={true}
+        backendStatus="HEALTHY"
+        databaseBackend="PostgreSQL"
+        databaseStatus="healthy"
+        kafkaStatus="healthy"
         streamStatus="CONNECTED"
         lastUpdated={new Date('2026-10-26T12:00:00Z')}
         isStreamPaused={false}
@@ -102,7 +106,9 @@ describe('Header Component', () => {
 
     expect(screen.getByText('VIGILANCE')).toBeInTheDocument();
     expect(screen.getByText('REST API:')).toBeInTheDocument();
-    expect(screen.getByText('Kafka → SSE:')).toBeInTheDocument();
+    expect(screen.getByText('PostgreSQL:')).toBeInTheDocument();
+    expect(screen.getByText('Kafka:')).toBeInTheDocument();
+    expect(screen.getByText('Browser SSE:')).toBeInTheDocument();
     expect(screen.getByText('Pause Feed')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Pause Feed'));
@@ -182,7 +188,7 @@ describe('LiveAttackFeed Component', () => {
     expect(onSelectAttack).toHaveBeenCalledWith(mockAttacks[0]);
   });
 
-  it('renders empty state when no attacks are present', () => {
+  it('renders connecting state when no live attacks are present yet', () => {
     render(
       <LiveAttackFeed
         liveAttacks={[]}
@@ -199,7 +205,7 @@ describe('LiveAttackFeed Component', () => {
       />
     );
 
-    expect(screen.getByText('No attacks logged in this view')).toBeInTheDocument();
+    expect(screen.getByText('Connecting to live telemetry')).toBeInTheDocument();
   });
 });
 
@@ -236,7 +242,7 @@ describe('AttackDetailModal Component', () => {
       />
     );
 
-    expect(screen.getByText('INCIDENT DETAIL FORENSICS')).toBeInTheDocument();
+    expect(screen.getByText('Incident detail forensics')).toBeInTheDocument();
     expect(screen.getByText(/198.51.100.1:54321/)).toBeInTheDocument();
     expect(screen.getByText(/POST \/api\/v1\/tournaments/)).toBeInTheDocument();
     expect(screen.getByText(/Frankfurt/)).toBeInTheDocument();

@@ -5,7 +5,9 @@ Tests for Server-Sent Events (SSE) Live Stream, Heartbeats, Reconnection, and Re
 import asyncio
 import pytest
 import uuid
+import time
 from datetime import datetime, timezone
+from src.config import settings
 from src.services.sse_broadcaster import SSEBroadcaster, broadcaster
 from src.models.attack import Attack
 
@@ -22,6 +24,24 @@ def test_sse_wire_formatting():
 
     keepalive = SSEBroadcaster.format_keepalive()
     assert keepalive == ": keepalive\n\n"
+
+
+@pytest.mark.asyncio
+async def test_sse_heartbeat_waits_for_configured_interval(monkeypatch):
+    monkeypatch.setattr(settings, "sse_heartbeat_interval_seconds", 0.05)
+
+    class ConnectedRequest:
+        async def is_disconnected(self):
+            return False
+
+    test_broadcaster = SSEBroadcaster()
+    stream = test_broadcaster.stream_for_client(request=ConnectedRequest())
+
+    assert await stream.__anext__() == ": connected\n\n"
+    started_at = time.perf_counter()
+    assert await asyncio.wait_for(stream.__anext__(), timeout=0.2) == ": keepalive\n\n"
+    assert time.perf_counter() - started_at >= 0.04
+    await stream.aclose()
 
 
 @pytest.mark.asyncio

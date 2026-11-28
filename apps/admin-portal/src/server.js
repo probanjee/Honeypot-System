@@ -131,11 +131,11 @@ let servers = [
 ];
 
 const staff = [
-  { name: "Marcus 'Vanguard' Kane", role: "Head of Esports & Tournament Operations", department: "Executive Operations", clearance: "LEVEL 5 (ROOT)", badge: "NW-EXEC-001" },
-  { name: "Elena 'Cipher' Rostova", role: "Principal Anti-Cheat & Infrastructure Engineer", department: "Server Engineering", clearance: "LEVEL 4 (SYSADMIN)", badge: "NW-ENG-042" },
-  { name: "Darius 'Apex' Thorne", role: "Tournament Director - CS2 Division", department: "Match Operations", clearance: "LEVEL 3 (REFEREE)", badge: "NW-OPS-118" },
-  { name: "Sarah 'Nova' Lin", role: "Lead Broadcast & Production Engineer", department: "Broadcast Ops", clearance: "LEVEL 3 (BROADCAST)", badge: "NW-BC-029" },
-  { name: "Tomasz 'Falcon' Novak", role: "Network Operations & Bare-Metal Tech", department: "NOC Infrastructure", clearance: "LEVEL 4 (INFRA)", badge: "NW-NOC-088" }
+  { name: "Marcus 'Vanguard' Kane", role: "Head of Esports & Tournament Operations", department: "Executive Operations", clearance: "LEVEL 5 (ROOT)", badge: "NW-EXEC-001", tokenId: "YUBI-FIDO2-4812" },
+  { name: "Elena 'Cipher' Rostova", role: "Principal Anti-Cheat & Infrastructure Engineer", department: "Server Engineering", clearance: "LEVEL 4 (SYSADMIN)", badge: "NW-ENG-042", tokenId: "YUBI-FIDO2-7390" },
+  { name: "Darius 'Apex' Thorne", role: "Tournament Director - CS2 Division", department: "Match Operations", clearance: "LEVEL 3 (REFEREE)", badge: "NW-OPS-118", tokenId: "YUBI-FIDO2-2154" },
+  { name: "Sarah 'Nova' Lin", role: "Lead Broadcast & Production Engineer", department: "Broadcast Ops", clearance: "LEVEL 3 (BROADCAST)", badge: "NW-BC-029", tokenId: "YUBI-FIDO2-8643" },
+  { name: "Tomasz 'Falcon' Novak", role: "Network Operations & Bare-Metal Tech", department: "NOC Infrastructure", clearance: "LEVEL 4 (INFRA)", badge: "NW-NOC-088", tokenId: "YUBI-FIDO2-5907" }
 ];
 
 let logs = [

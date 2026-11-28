@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 class ComponentHealth(BaseModel):
     status: Literal["healthy", "unhealthy", "degraded", "disabled"]
+    backend: Optional[str] = None
     latency_ms: Optional[float] = None
     message: Optional[str] = None
 

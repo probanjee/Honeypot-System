@@ -13,6 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..models.attack import Attack, AttackSignature
 
 
+# scripts/seed_dev_db.py marks its generated demo rows with this non-Mongo ID
+# prefix. Real Mongo ObjectIds are hex strings, so exclude only those known
+# development fixtures from SOC queries and aggregates.
+SAMPLE_DATA_RAW_ID_PATTERN = r"mongo\_%"
+
+
+def _exclude_sample_data():
+    return Attack.mongo_raw_id.not_like(SAMPLE_DATA_RAW_ID_PATTERN, escape="\\")
+
+
 class AttackRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -21,7 +31,7 @@ class AttackRepository:
         """Fetch a single attack by its UUID with associated signatures eagerly loaded."""
         stmt = (
             select(Attack)
-            .where(Attack.id == attack_id)
+            .where(Attack.id == attack_id, _exclude_sample_data())
             .options(selectinload(Attack.signatures))
         )
         result = await self.session.execute(stmt)
@@ -31,7 +41,9 @@ class AttackRepository:
         """Fetch all matched signatures for a given attack."""
         stmt = (
             select(AttackSignature)
+            .join(Attack, AttackSignature.attack_id == Attack.id)
             .where(AttackSignature.attack_id == attack_id)
+            .where(_exclude_sample_data())
             .order_by(AttackSignature.weight.desc(), AttackSignature.signature_id.asc())
         )
         result = await self.session.execute(stmt)
@@ -56,17 +68,18 @@ class AttackRepository:
         Returns (items, has_more).
         Fetches limit + 1 items to determine if a subsequent page exists.
         """
-        stmt = select(Attack)
+        stmt = select(Attack).where(_exclude_sample_data())
 
         # Optional join for signature rule filtering
         if signature:
-            stmt = stmt.join(Attack.signatures).where(
+            matching_attack_ids = select(AttackSignature.attack_id).where(
                 or_(
                     AttackSignature.signature_id == signature,
                     AttackSignature.rule_name.ilike(f"%{signature}%"),
                     AttackSignature.category.ilike(f"%{signature}%")
                 )
-            ).distinct()
+            )
+            stmt = stmt.where(Attack.id.in_(matching_attack_ids))
 
         # Build filter conditions
         conditions = []
@@ -133,9 +146,12 @@ class AttackRepository:
         stmt = (
             select(Attack)
             .where(
-                or_(
-                    Attack.timestamp > since_timestamp,
-                    and_(Attack.timestamp == since_timestamp, Attack.id > since_id)
+                and_(
+                    _exclude_sample_data(),
+                    or_(
+                        Attack.timestamp > since_timestamp,
+                        and_(Attack.timestamp == since_timestamp, Attack.id > since_id)
+                    )
                 )
             )
             .order_by(Attack.timestamp.asc(), Attack.id.asc())
@@ -152,7 +168,7 @@ class AttackRepository:
         """
         Executes bounded PostgreSQL aggregate queries without loading raw rows into memory.
         """
-        filter_clause = []
+        filter_clause = [_exclude_sample_data()]
         if start_time:
             filter_clause.append(Attack.timestamp >= start_time)
         if end_time:

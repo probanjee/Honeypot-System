@@ -1,196 +1,170 @@
-<%- include('../layouts/header', { title: 'Operations Command Deck', currentTab: 'dashboard' }) %>
+<%- include('../layouts/header', { title: 'Command deck', currentTab: 'dashboard' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Command deck</h1>
+    <p class="page-subtitle">Match server infrastructure, circuit tournaments, and decoy probe controls</p>
+  </div>
+  <div class="page-actions">
+    <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" class="btn btn-secondary">
+      <span>Open SOC Radar</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+    </a>
+    <a href="/tournaments" class="btn btn-primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+      <span>Add tournament</span>
+    </a>
+  </div>
+</div>
 
 <!-- Notification Toast -->
-<div id="toastNotification" style="display: none; padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; font-size: 0.875rem; font-weight: 600; align-items: center; justify-content: space-between; border: 1px solid var(--border-red); background: rgba(255, 42, 75, 0.15); color: #fff;">
+<div id="toastNotification" class="toast" role="status" aria-live="polite">
   <span id="toastMessage"></span>
-  <button onclick="dismissToast()" style="background: none; border: none; color: #fff; cursor: pointer; font-size: 1.25rem;">&times;</button>
+  <button type="button" onclick="dismissToast()" class="btn btn-ghost btn-sm" aria-label="Dismiss notification">&times;</button>
 </div>
 
-<!-- Executive Metric Cards -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
-  <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--accent); padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-      <div>
-        <div style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">Active Tournaments</div>
-        <div class="mono" style="font-size: 2.2rem; font-weight: 900; color: #fff; margin-top: 6px;"><%= stats.activeTournaments %></div>
-      </div>
-      <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(255, 42, 75, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: var(--accent);">
-        🏆
-      </div>
-    </div>
-    <div style="margin-top: 1rem; font-size: 0.78rem; color: var(--success); display: flex; align-items: center; gap: 6px;">
-      <span>●</span> 1 Grand Final underway in Cologne
-    </div>
+<!-- Overview Stat Cards -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-label">Active tournaments</div>
+    <div class="stat-value"><%= stats.activeTournaments %></div>
+    <div class="stat-meta"><%= stats.totalTournaments %> scheduled in circuit</div>
   </div>
 
-  <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--accent-cyan); padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-      <div>
-        <div style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">Match Server Fleet</div>
-        <div class="mono" style="font-size: 2.2rem; font-weight: 900; color: var(--accent-cyan); margin-top: 6px;"><%= stats.onlineServers %> / <%= stats.totalServers %></div>
-      </div>
-      <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(56, 189, 248, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: var(--accent-cyan);">
-        🖥
-      </div>
-    </div>
-    <div style="margin-top: 1rem; font-size: 0.78rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 6px;">
-      <span>●</span> 128-tick rate verified across 4 regions
-    </div>
+  <div class="stat-card">
+    <div class="stat-label">Match servers online</div>
+    <div class="stat-value"><%= stats.onlineServers %> / <%= stats.totalServers %></div>
+    <div class="stat-meta">128.0 Hz across 4 regions</div>
   </div>
 
-  <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--warning); padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-      <div>
-        <div style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">Honeypot Decoy Sensors</div>
-        <div class="mono" style="font-size: 2.2rem; font-weight: 900; color: var(--warning); margin-top: 6px;">4 ARMED</div>
-      </div>
-      <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(255, 159, 10, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: var(--warning);">
-        🛡
-      </div>
-    </div>
-    <div style="margin-top: 1rem; font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
-      <span>●</span> Decoys armed & logging to Kafka
-    </div>
+  <div class="stat-card">
+    <div class="stat-label">Honeypot decoy sensors</div>
+    <div class="stat-value">4</div>
+    <div class="stat-meta">Armed and logging to Kafka</div>
   </div>
 
-  <div class="card" style="margin-bottom: 0; border-left: 4px solid #c084fc; padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-      <div>
-        <div style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">Synthetic Probes Sent</div>
-        <div class="mono" style="font-size: 2.2rem; font-weight: 900; color: #c084fc; margin-top: 6px;" id="statProbeCount"><%= stats.probesSent %></div>
-      </div>
-      <div style="width: 44px; height: 44px; border-radius: 10px; background: rgba(192, 132, 252, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: #c084fc;">
-        ⚡
-      </div>
-    </div>
-    <div style="margin-top: 1rem; font-size: 0.78rem; color: #c084fc; display: flex; align-items: center; gap: 6px;">
-      <span>●</span> Live link to VIGILANCE Threat Radar
-    </div>
-  </div>
-</div>
-
-<!-- Quick Link Banner to Public Site & SOC Radar -->
-<div class="card" style="background: linear-gradient(135deg, rgba(255, 42, 75, 0.1) 0%, rgba(14, 19, 32, 0.95) 100%); border-color: var(--border-red); padding: 1.75rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;">
-  <div style="display: flex; align-items: center; gap: 1.25rem;">
-    <img src="/images/nowhere-logo.png" alt="Nowhere Esports Logo" style="height: 52px; width: auto; filter: drop-shadow(0 0 16px rgba(255, 42, 75, 0.5));" />
-    <div>
-      <h2 style="font-size: 1.25rem; font-weight: 900; text-transform: uppercase; color: #fff;">
-        Dedicated Nowhere Esports Administrative Operations
-      </h2>
-      <p style="color: var(--text-muted); font-size: 0.875rem;">
-        Complete centralized command for competitive tournaments, match servers, and threat deception.
-      </p>
-    </div>
-  </div>
-
-  <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
-    <a href="https://owhere-esports-portal.vercel.app/" target="_blank" class="btn btn-public" style="padding: 0.65rem 1.25rem; font-size: 0.875rem;">
-      <span>NC Intranet</span>
-    </a>
-    <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" class="btn btn-soc" style="padding: 0.65rem 1.25rem; font-size: 0.875rem;">
-      <span>Launch SOC Radar &rarr;</span>
-    </a>
+  <div class="stat-card">
+    <div class="stat-label">Synthetic probes sent</div>
+    <div class="stat-value stat-value--accent" id="statProbeCount"><%= stats.probesSent %></div>
+    <div class="stat-meta">Forwarded to Vigilance Radar</div>
   </div>
 </div>
 
 <!-- Two-Column Operational Layout -->
-<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.75rem; margin-bottom: 2rem;">
+<div class="ops-grid">
 
-  <!-- Left: Live Match Server Operations -->
-  <div class="card">
+  <!-- Left: Match Server Fleet -->
+  <div class="card card-flush" style="margin-bottom: 0;">
     <div class="card-header">
-      <div class="card-title">
-        <span>🖥</span> Live Match Server Fleet (128-Tick)
-      </div>
-      <a href="/servers" style="color: var(--accent-cyan); text-decoration: none; font-size: 0.8125rem; font-weight: 700;">
-        Manage All Servers &rarr;
+      <div class="card-title">Live match server fleet</div>
+      <a href="/servers" class="card-link">
+        <span>Manage all</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
       </a>
     </div>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Node Name</th>
-          <th>Game / Cluster</th>
-          <th>Location</th>
-          <th>Tickrate</th>
-          <th>Load</th>
-          <th>Status</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% servers.slice(0, 4).forEach(function(server) { %>
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <td>
-              <strong style="color: #fff;"><%= server.name %></strong>
-              <div class="mono" style="font-size: 0.72rem; color: var(--text-muted);"><%= server.ip %></div>
-            </td>
-            <td><%= server.game %></td>
-            <td><%= server.location %></td>
-            <td class="mono" style="color: var(--success); font-weight: 700;"><%= server.tickrate %></td>
-            <td>
-              <div style="font-size: 0.75rem; color: var(--text-muted);"><%= server.cpuLoad %></div>
-              <div style="width: 80px; height: 5px; background: rgba(255, 255, 255, 0.1); border-radius: 9999px; overflow: hidden; margin-top: 4px;">
-                <div style="width: <%= server.cpuPercent %>%; height: 100%; background: <%= server.cpuPercent > 70 ? 'var(--warning)' : 'var(--accent-cyan)' %>;"></div>
-              </div>
-            </td>
-            <td>
-              <span class="badge <%= server.status === 'ONLINE' ? 'badge-live' : 'badge-warning' %>">
-                <%= server.status %>
-              </span>
-            </td>
-            <td>
-              <button onclick="restartServer('<%= server.id %>', '<%= server.name %>')" class="btn btn-public" style="padding: 0.35rem 0.65rem; font-size: 0.75rem;">
-                🔄 Cycle
-              </button>
-            </td>
+            <th>Node</th>
+            <th>Game &amp; region</th>
+            <th>Tickrate</th>
+            <th>Load</th>
+            <th>Status</th>
+            <th class="text-right">Action</th>
           </tr>
-        <% }); %>
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          <% servers.slice(0, 4).forEach(function(server) { %>
+            <tr>
+              <td>
+                <div class="cell-primary"><%= server.name %></div>
+                <div class="cell-sub mono"><%= server.ip %></div>
+              </td>
+              <td>
+                <div class="cell-primary"><%= server.game %></div>
+                <div class="cell-sub"><%= server.location %></div>
+              </td>
+              <td class="mono nowrap" style="color: var(--text-primary);"><%= server.tickrate %></td>
+              <td class="nowrap">
+                <div class="mono" style="font-size: 12px; color: var(--text-secondary);"><%= server.cpuLoad %></div>
+                <div class="load-bar">
+                  <div class="load-bar-fill <%= server.cpuPercent > 70 ? 'load-bar-fill--high' : '' %>" style="width: <%= server.cpuPercent %>%;"></div>
+                </div>
+              </td>
+              <td class="nowrap">
+                <span class="status-tag <%= server.status === 'ONLINE' ? 'status-tag--live' : 'status-tag--warn' %>">
+                  <span class="status-dot <%= server.status === 'ONLINE' ? 'status-dot--live' : 'status-dot--warn' %>" aria-hidden="true"></span>
+                  <span><%= server.status %></span>
+                </span>
+              </td>
+              <td class="text-right nowrap">
+                <button type="button" onclick="restartServer('<%= server.id %>', '<%= server.name %>')" class="btn btn-secondary btn-sm">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                  <span>Cycle</span>
+                </button>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
   </div>
 
-  <!-- Right: Quick Synthetic Threat Dispatcher -->
-  <div class="card" style="border-color: rgba(255, 42, 75, 0.3); background: rgba(18, 22, 36, 0.9);">
+  <!-- Right: Synthetic Threat Probe -->
+  <div class="card" style="margin-bottom: 0;">
     <div class="card-header">
-      <div class="card-title" style="color: #ff80ab;">
-        <span>⚡</span> Honeypot Threat Probe
-      </div>
-      <a href="/security" style="color: var(--accent); text-decoration: none; font-size: 0.8125rem; font-weight: 700;">
-        Full Suite &rarr;
+      <div class="card-title">Honeypot threat probe</div>
+      <a href="/security" class="card-link">
+        <span>Full suite</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
       </a>
     </div>
 
-    <p style="color: var(--text-muted); font-size: 0.8125rem; margin-bottom: 1.25rem;">
-      Dispatch a synthetic test vector into the decoy honeypot. Immediately reflects on the VIGILANCE SOC Radar.
+    <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
+      Dispatch a controlled attack vector to the decoy intranet and inspect the event on Vigilance.
     </p>
 
-    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-      <button onclick="fireSyntheticProbe('SQL_INJECTION')" class="btn btn-public" style="justify-content: space-between; border-left: 3px solid var(--accent); padding: 0.75rem 1rem;">
-        <span>💉 SQL Injection Probe</span>
-        <span class="mono" style="font-size: 0.7rem; color: var(--accent); font-weight: 700;">SIG-SQLI</span>
+    <div class="probe-list">
+      <button type="button" onclick="fireSyntheticProbe('SQL_INJECTION')" class="probe-btn">
+        <span class="probe-btn-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+          <span>SQL injection probe</span>
+        </span>
+        <span class="probe-code">SIG-SQLI</span>
       </button>
 
-      <button onclick="fireSyntheticProbe('COMMAND_INJECTION')" class="btn btn-public" style="justify-content: space-between; border-left: 3px solid var(--warning); padding: 0.75rem 1rem;">
-        <span>🐚 Command Injection Trap</span>
-        <span class="mono" style="font-size: 0.7rem; color: var(--warning); font-weight: 700;">SIG-RCE</span>
+      <button type="button" onclick="fireSyntheticProbe('COMMAND_INJECTION')" class="probe-btn">
+        <span class="probe-btn-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+          <span>Command injection trap</span>
+        </span>
+        <span class="probe-code">SIG-RCE</span>
       </button>
 
-      <button onclick="fireSyntheticProbe('PATH_TRAVERSAL')" class="btn btn-public" style="justify-content: space-between; border-left: 3px solid var(--accent-cyan); padding: 0.75rem 1rem;">
-        <span>📁 Path Traversal Probe</span>
-        <span class="mono" style="font-size: 0.7rem; color: var(--accent-cyan); font-weight: 700;">SIG-TRAV</span>
+      <button type="button" onclick="fireSyntheticProbe('PATH_TRAVERSAL')" class="probe-btn">
+        <span class="probe-btn-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+          <span>Path traversal probe</span>
+        </span>
+        <span class="probe-code">SIG-TRAV</span>
       </button>
 
-      <button onclick="fireSyntheticProbe('BRUTE_FORCE')" class="btn btn-public" style="justify-content: space-between; border-left: 3px solid #c084fc; padding: 0.75rem 1rem;">
-        <span>🔑 Admin Brute Force</span>
-        <span class="mono" style="font-size: 0.7rem; color: #c084fc; font-weight: 700;">SIG-AUTH</span>
+      <button type="button" onclick="fireSyntheticProbe('BRUTE_FORCE')" class="probe-btn">
+        <span class="probe-btn-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
+          <span>Admin brute force</span>
+        </span>
+        <span class="probe-code">SIG-AUTH</span>
       </button>
     </div>
 
-    <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); text-align: center;">
-      <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" style="color: var(--accent-cyan); font-size: 0.8125rem; text-decoration: none; font-weight: 700;">
-        Open SOC Radar to Watch Probe Live &rarr;
+    <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+      <span style="font-size: 12px; color: var(--text-muted);">Live stream target</span>
+      <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" class="card-link">
+        <span>Watch on SOC Radar</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
       </a>
     </div>
   </div>
@@ -198,92 +172,91 @@
 </div>
 
 <!-- Active Tournaments Table -->
-<div class="card">
+<div class="card card-flush">
   <div class="card-header">
-    <div class="card-title">
-      <span>🏆</span> Active Circuit Tournaments
-    </div>
-    <a href="/tournaments" class="btn btn-primary" style="padding: 0.4rem 1rem; font-size: 0.8125rem;">
-      + Add Tournament
+    <div class="card-title">Active circuit tournaments</div>
+    <a href="/tournaments" class="card-link">
+      <span>Manage schedule</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
     </a>
   </div>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Tournament Name</th>
-        <th>Game & Division</th>
-        <th>Region</th>
-        <th>Prize Pool</th>
-        <th>Format</th>
-        <th>Status</th>
-        <th>Controls</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% tournaments.forEach(function(t) { %>
+  <div class="table-wrap">
+    <table>
+      <thead>
         <tr>
-          <td>
-            <strong style="color: #fff; font-size: 0.95rem;"><%= t.title %></strong>
-            <div class="mono" style="font-size: 0.72rem; color: var(--text-muted);">ID: <%= t.id %></div>
-          </td>
-          <td>
-            <span style="color: #fff; font-weight: 700;"><%= t.game %></span>
-            <div style="font-size: 0.75rem; color: var(--text-muted);"><%= t.division %></div>
-          </td>
-          <td><span class="mono" style="color: #cbd5e1;"><%= t.region %></span></td>
-          <td class="mono" style="color: #fff; font-weight: 800;"><%= t.prize_pool %></td>
-          <td><%= t.format %></td>
-          <td>
-            <span class="badge <%= t.status === 'LIVE' ? 'badge-live' : (t.status === 'UPCOMING' ? 'badge-cyan' : 'badge-warning') %>" id="badge-<%= t.id %>">
-              <%= t.status %>
-            </span>
-          </td>
-          <td>
-            <div style="display: flex; gap: 8px;">
-              <button onclick="toggleTournamentStatus('<%= t.id %>')" class="btn btn-public" style="padding: 0.35rem 0.65rem; font-size: 0.75rem;">
-                Toggle Status
-              </button>
-            </div>
-          </td>
+          <th>Tournament</th>
+          <th>Game &amp; division</th>
+          <th>Region</th>
+          <th class="text-right">Prize pool</th>
+          <th>Format</th>
+          <th>Status</th>
+          <th class="text-right">Controls</th>
         </tr>
-      <% }); %>
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        <% tournaments.forEach(function(t) { %>
+          <tr>
+            <td>
+              <div class="cell-primary"><%= t.title %></div>
+              <div class="cell-sub mono"><%= t.id %></div>
+            </td>
+            <td>
+              <div class="cell-primary"><%= t.game %></div>
+              <div class="cell-sub"><%= t.division %></div>
+            </td>
+            <td class="mono nowrap"><%= t.region %></td>
+            <td class="mono text-right nowrap" style="color: var(--text-primary); font-weight: 500;"><%= t.prize_pool %></td>
+            <td><%= t.format %></td>
+            <td class="nowrap">
+              <span class="status-tag <%= t.status === 'LIVE' ? 'status-tag--live' : (t.status === 'UPCOMING' ? 'status-tag--info' : 'status-tag--warn') %>" id="badge-<%= t.id %>">
+                <span class="status-dot <%= t.status === 'LIVE' ? 'status-dot--live' : (t.status === 'UPCOMING' ? 'status-dot--info' : 'status-dot--warn') %>" aria-hidden="true"></span>
+                <span><%= t.status %></span>
+              </span>
+            </td>
+            <td class="text-right nowrap">
+              <button type="button" onclick="toggleTournamentStatus('<%= t.id %>')" class="btn btn-secondary btn-sm">
+                Toggle status
+              </button>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <script>
+  let toastTimeout;
   function showToast(message, isSuccess = true) {
     const toast = document.getElementById('toastNotification');
     const msg = document.getElementById('toastMessage');
-    toast.style.display = 'flex';
-    toast.style.borderColor = isSuccess ? 'rgba(48, 209, 88, 0.4)' : 'rgba(255, 42, 75, 0.4)';
-    toast.style.background = isSuccess ? 'rgba(48, 209, 88, 0.15)' : 'rgba(255, 42, 75, 0.15)';
+    toast.className = `toast toast--visible ${isSuccess ? 'toast--success' : 'toast--error'}`;
     msg.innerHTML = message;
-    setTimeout(() => { toast.style.display = 'none'; }, 6000);
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => { toast.className = 'toast'; }, 6000);
   }
 
   function dismissToast() {
-    document.getElementById('toastNotification').style.display = 'none';
+    document.getElementById('toastNotification').className = 'toast';
   }
 
   async function restartServer(serverId, serverName) {
-    showToast(`Initiating 128-tick cycle for <strong>${serverName}</strong>...`, true);
+    showToast(`Initiating 128-tick cycle for ${serverName}`, true);
     try {
-      const res = await fetch(`/api/servers/restart`, {
+      await fetch('/api/servers/restart', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ serverId })
       });
-      const data = await res.json();
-      showToast(`Node <strong>${serverName}</strong> successfully re-synchronized at 128Hz!`, true);
+      showToast(`Node ${serverName} re-synchronized at 128.0 Hz`, true);
     } catch (err) {
       showToast(`Restart command sent to ${serverName}`, true);
     }
   }
 
   async function fireSyntheticProbe(vector) {
-    showToast(`Dispatching synthetic probe [<strong>${vector}</strong>] into Honeypot Decoy (Port 3000)...`, true);
+    showToast(`Dispatching probe ${vector} to decoy sensor`, true);
     try {
       const res = await fetch('/api/security/probe', {
         method: 'POST',
@@ -293,11 +266,11 @@
       const data = await res.json();
       const countEl = document.getElementById('statProbeCount');
       if (countEl && data.totalProbes) {
-        countEl.innerText = data.totalProbes;
+        countEl.textContent = data.totalProbes;
       }
-      showToast(`Probe [<strong>${vector}</strong>] successfully captured by honeypot! Logged to Kafka & appearing live on <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" style="color: #38bdf8; text-decoration: underline;">SOC Radar</a>.`, true);
+      showToast(`Probe ${vector} captured and forwarded to <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" style="text-decoration: underline;">SOC Radar</a>`, true);
     } catch (err) {
-      showToast(`Probe [${vector}] sent to honeypot pipeline. Check SOC Radar!`, true);
+      showToast(`Probe ${vector} sent to honeypot pipeline`, true);
     }
   }
 
@@ -307,10 +280,11 @@
       const data = await res.json();
       const badge = document.getElementById(`badge-${id}`);
       if (badge && data.newStatus) {
-        badge.innerText = data.newStatus;
-        badge.className = `badge ${data.newStatus === 'LIVE' ? 'badge-live' : 'badge-warning'}`;
+        const isLive = data.newStatus === 'LIVE';
+        badge.className = `status-tag ${isLive ? 'status-tag--live' : 'status-tag--warn'}`;
+        badge.innerHTML = `<span class="status-dot ${isLive ? 'status-dot--live' : 'status-dot--warn'}" aria-hidden="true"></span><span>${data.newStatus}</span>`;
       }
-      showToast(`Tournament <strong>${id}</strong> status updated to <strong>${data.newStatus}</strong>!`, true);
+      showToast(`Tournament ${id} updated to ${data.newStatus}`, true);
     } catch (err) {
       showToast(`Tournament status updated`, true);
     }
@@ -318,4 +292,3 @@
 </script>
 
 <%- include('../layouts/footer') %>
-

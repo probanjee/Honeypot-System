@@ -1,5 +1,3 @@
-
-
 import React, { useState } from 'react';
 import {
   Radio,
@@ -9,10 +7,9 @@ import {
   ExternalLink,
   Inbox,
   AlertCircle,
-  Sparkles,
 } from 'lucide-react';
 import type { AttackListItem } from '../../types/attacks';
-import type { LiveAttackEvent } from '../../types/stream';
+import type { LiveAttackEvent, SSEConnectionStatus } from '../../types/stream';
 
 interface LiveAttackFeedProps {
   liveAttacks: LiveAttackEvent[];
@@ -20,12 +17,14 @@ interface LiveAttackFeedProps {
   loading: boolean;
   error: string | null;
   isStreamPaused: boolean;
+  streamStatus?: SSEConnectionStatus;
   hasMore: boolean;
   canPrev: boolean;
   pageNumber: number;
   onNextPage: () => void;
   onPrevPage: () => void;
   onSelectAttack: (attack: AttackListItem) => void;
+  filterBar?: React.ReactNode;
 }
 
 export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
@@ -34,16 +33,37 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
   loading,
   error,
   isStreamPaused,
+  streamStatus = 'INITIALIZING',
   hasMore,
   canPrev,
   pageNumber,
   onNextPage,
   onPrevPage,
   onSelectAttack,
+  filterBar,
 }) => {
   const [activeTab, setActiveTab] = useState<'live' | 'history'>('live');
 
   const displayedAttacks = activeTab === 'live' ? liveAttacks : historicalAttacks;
+  const liveEmptyState = isStreamPaused
+    ? {
+        title: 'Live feed is paused',
+        description: 'Resume the feed to receive new detections.',
+      }
+    : streamStatus === 'CONNECTED'
+      ? {
+          title: 'No live detections yet',
+          description: 'The stream is connected and waiting for the first event.',
+        }
+      : ['INITIALIZING', 'CONNECTING', 'RECONNECTING'].includes(streamStatus)
+        ? {
+            title: 'Connecting to live telemetry',
+            description: 'New detections will appear here when the stream connects.',
+          }
+        : {
+            title: 'Live stream unavailable',
+            description: 'Check the browser SSE connection status above.',
+          };
 
   const formatTimestamp = (ts: string) => {
     try {
@@ -55,205 +75,167 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
   };
 
   return (
-    <div className="soc-panel" style={{ marginBottom: '24px' }}>
-      {/* Feed Mode Tabs & Counters */}
-      <div className="soc-panel-header" style={{ flexWrap: 'wrap', gap: '10px' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            padding: '3px',
-            borderRadius: 'var(--radius-pill)',
-            background: 'var(--pill-bg)',
-            border: '1px solid var(--border-subtle)',
-            backdropFilter: 'blur(12px)',
-          }}
-        >
-          {/* Tab 1: Live Feed */}
-          <button
-            onClick={() => setActiveTab('live')}
-            style={{
-              background: activeTab === 'live' ? 'var(--tab-active-bg)' : 'transparent',
-              border: activeTab === 'live' ? '1px solid var(--tab-active-border)' : '1px solid transparent',
-              borderTopColor: activeTab === 'live' ? 'rgba(255, 255, 255, 0.4)' : 'transparent',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-pill)',
-              color: activeTab === 'live' ? 'var(--tab-active-text)' : 'var(--text-muted)',
-              fontWeight: 600,
-              fontSize: '0.8125rem',
-              transition: 'all 0.2s ease',
-              boxShadow: activeTab === 'live' ? 'var(--tab-active-shadow)' : 'none',
-            }}
-          >
-            <Radio size={14} color={activeTab === 'live' ? '#38bdf8' : 'currentColor'} />
-            <span>Live Stream</span>
-            <span
-              className="mono"
-              style={{
-                fontSize: '0.6875rem',
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-pill)',
-                background: 'rgba(255, 255, 255, 0.1)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              {liveAttacks.length}
-            </span>
-          </button>
+    <section className="soc-panel" style={{ overflow: 'hidden' }}>
+      {/* Header & Feed Mode Switcher */}
+      <div className="soc-panel-header" style={{ flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <div className="soc-panel-title">Threat activity stream</div>
 
-          {/* Tab 2: Historical Archive */}
-          <button
-            onClick={() => setActiveTab('history')}
-            style={{
-              background: activeTab === 'history' ? 'var(--tab-active-bg)' : 'transparent',
-              border: activeTab === 'history' ? '1px solid var(--tab-active-border)' : '1px solid transparent',
-              borderTopColor: activeTab === 'history' ? 'rgba(255, 255, 255, 0.4)' : 'transparent',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-pill)',
-              color: activeTab === 'history' ? 'var(--tab-active-text)' : 'var(--text-muted)',
-              fontWeight: 600,
-              fontSize: '0.8125rem',
-              transition: 'all 0.2s ease',
-              boxShadow: activeTab === 'history' ? 'var(--tab-active-shadow)' : 'none',
-            }}
-          >
-            <History size={14} color={activeTab === 'history' ? '#38bdf8' : 'currentColor'} />
-            <span>Historical Query</span>
-            <span
-              className="mono"
-              style={{
-                fontSize: '0.6875rem',
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-pill)',
-                background: 'rgba(255, 255, 255, 0.1)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              {historicalAttacks.length}
-            </span>
-          </button>
-        </div>
-
-        {/* Live Feed Status Message */}
-        {activeTab === 'live' && isStreamPaused && (
-          <span
-            className="mono"
-            style={{
-              fontSize: '0.75rem',
-              color: 'var(--status-warning)',
-              background: 'rgba(245, 158, 11, 0.1)',
-              padding: '2px 8px',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid rgba(245, 158, 11, 0.3)',
-            }}
-          >
-            Live feed display paused (events buffering in background)
-          </span>
-        )}
-
-        {/* History Pagination Controls */}
-        {activeTab === 'history' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              Page {pageNumber}
-            </span>
+          <div className="soc-segmented">
             <button
-              onClick={onPrevPage}
-              disabled={!canPrev || loading}
-              className="soc-btn"
-              style={{ padding: '4px 8px' }}
-              title="Previous Page"
+              type="button"
+              onClick={() => setActiveTab('live')}
+              className={`soc-seg-btn ${activeTab === 'live' ? 'active' : ''}`}
             >
-              <ChevronLeft size={14} />
+              <Radio size={14} strokeWidth={1.5} />
+              <span>Live Stream</span>
+              <span className="mono" style={{ color: 'var(--text-muted)' }}>
+                {liveAttacks.length}
+              </span>
             </button>
+
             <button
-              onClick={onNextPage}
-              disabled={!hasMore || loading}
-              className="soc-btn"
-              style={{ padding: '4px 8px' }}
-              title="Next Page"
+              type="button"
+              onClick={() => setActiveTab('history')}
+              className={`soc-seg-btn ${activeTab === 'history' ? 'active' : ''}`}
             >
-              <ChevronRight size={14} />
+              <History size={14} strokeWidth={1.5} />
+              <span>Historical Query</span>
+              <span className="mono" style={{ color: 'var(--text-muted)' }}>
+                {historicalAttacks.length}
+              </span>
             </button>
           </div>
-        )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {activeTab === 'live' && isStreamPaused && (
+            <span
+              className="mono"
+              style={{
+                fontSize: '12px',
+                color: 'var(--status-warning)',
+                padding: '4px 8px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid rgba(229, 169, 60, 0.3)',
+              }}
+            >
+              Feed paused — buffering incoming events
+            </span>
+          )}
+
+          {activeTab === 'history' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Page {pageNumber}
+              </span>
+              <button
+                type="button"
+                onClick={onPrevPage}
+                disabled={!canPrev || loading}
+                className="soc-btn soc-btn-sm"
+                title="Previous page"
+              >
+                <ChevronLeft size={14} strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={onNextPage}
+                disabled={!hasMore || loading}
+                className="soc-btn soc-btn-sm"
+                title="Next page"
+              >
+                <ChevronRight size={14} strokeWidth={1.5} />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Error state */}
-      {error && (
+      {/* Optional Embedded Filter Toolbar */}
+      {filterBar}
+
+      {/* Error State */}
+      {activeTab === 'history' && error && (
         <div
           style={{
-            padding: '14px 20px',
-            background: 'rgba(239, 68, 68, 0.1)',
-            borderBottom: '1px solid rgba(239, 68, 68, 0.3)',
+            padding: '12px 20px',
+            borderBottom: '1px solid var(--border-subtle)',
             color: 'var(--severity-critical)',
             display: 'flex',
             alignItems: 'center',
-            gap: '10px',
-            fontSize: '0.8125rem',
+            gap: '8px',
+            fontSize: '13px',
           }}
         >
-          <AlertCircle size={18} />
+          <AlertCircle size={16} strokeWidth={1.5} style={{ flexShrink: 0 }} />
           <span>Error retrieving attack records: {error}</span>
         </div>
       )}
 
       {/* Attack Table */}
       <div style={{ overflowX: 'auto', maxHeight: '520px', overflowY: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8125rem' }}>
+        <table
+          style={{
+            width: '100%',
+            borderCollapse: 'collapse',
+            textAlign: 'left',
+            fontSize: '13px',
+          }}
+        >
           <thead>
             <tr
               style={{
                 borderBottom: '1px solid var(--border-subtle)',
                 color: 'var(--text-muted)',
-                fontSize: '0.6875rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
+                fontSize: '12px',
+                fontWeight: 500,
                 background: 'var(--bg-table-header)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
                 position: 'sticky',
                 top: 0,
                 zIndex: 10,
               }}
             >
-              <th style={{ padding: '10px 16px' }}>Time</th>
-              <th style={{ padding: '10px 16px' }}>Severity</th>
-              <th style={{ padding: '10px 16px' }}>Source IP</th>
-              <th style={{ padding: '10px 16px' }}>Geo Location</th>
-              <th style={{ padding: '10px 16px' }}>Target Request</th>
-              <th style={{ padding: '10px 16px' }}>Attack Vector</th>
-              <th style={{ padding: '10px 16px', textAlign: 'right' }}>Actions</th>
+              <th style={{ padding: '12px 20px', fontWeight: 500 }}>Time</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Severity</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Source IP</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Geo location</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Target request</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Attack vector</th>
+              <th style={{ padding: '12px 20px', fontWeight: 500, textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading && displayedAttacks.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  Loading attack telemetry...
+                <td
+                  colSpan={7}
+                  style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}
+                >
+                  Loading attack telemetry
                 </td>
               </tr>
             ) : displayedAttacks.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: '50px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                    <Inbox size={32} color="var(--text-muted)" />
-                    <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                      No attacks logged in this view
-                    </span>
-                    <span style={{ fontSize: '0.75rem' }}>
+                <td
+                  colSpan={7}
+                  style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}
+                >
+                  <div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                    <Inbox size={24} strokeWidth={1.5} color="var(--text-muted)" />
+                    <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-primary)' }}>
                       {activeTab === 'live'
-                        ? 'Listening for incoming live attacks on /api/v1/attacks/stream...'
-                        : 'Try adjusting your filters or search criteria.'}
+                        ? liveEmptyState.title
+                        : error
+                          ? 'Attack history is unavailable'
+                          : 'No matching historical events'}
+                    </span>
+                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                      {activeTab === 'live'
+                        ? liveEmptyState.description
+                        : error
+                          ? 'Check the REST API connection above and refresh the history query.'
+                          : 'Adjust the filters or time range to broaden the query results.'}
                     </span>
                   </div>
                 </td>
@@ -268,89 +250,101 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                     style={{
                       borderBottom: '1px solid var(--border-subtle)',
                       cursor: 'pointer',
-                      transition: 'background-color 0.15s ease',
-                      backgroundColor: isLive ? 'rgba(56, 189, 248, 0.04)' : 'transparent',
+                      transition: 'background-color 150ms var(--ease)',
+                      backgroundColor: isLive ? 'var(--accent-tint)' : 'transparent',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.backgroundColor = isLive
-                        ? 'rgba(56, 189, 248, 0.04)'
+                        ? 'var(--accent-tint)'
                         : 'transparent';
                     }}
                   >
-                    {/* Timestamp */}
-                    <td className="mono" style={{ padding: '10px 16px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <td className="mono" style={{ padding: '12px 20px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         {isLive && (
-                          <span title="Live Event" style={{ display: 'inline-flex', alignItems: 'center' }}>
-                            <Sparkles size={13} color="#38bdf8" />
-                          </span>
+                          <span
+                            title="Live event"
+                            style={{
+                              width: '6px',
+                              height: '6px',
+                              borderRadius: '50%',
+                              backgroundColor: 'var(--status-healthy)',
+                              display: 'inline-block',
+                              flexShrink: 0,
+                            }}
+                          />
                         )}
                         <span>{formatTimestamp(attack.timestamp)}</span>
                       </div>
                     </td>
 
-                    {/* Severity Level & Score */}
-                    <td style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
                       <span className={`badge-severity ${attack.severity_level}`}>
                         {attack.severity_level} ({attack.severity_score})
                       </span>
                     </td>
 
-                    {/* Source IP & Port */}
-                    <td className="mono" style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{attack.source_ip}</span>
-                        {attack.is_private_ip ? (
+                    <td className="mono" style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
+                          {attack.source_ip}
+                        </span>
+                        {attack.is_private_ip && (
                           <span
                             style={{
-                              fontSize: '0.625rem',
-                              padding: '1px 4px',
-                              borderRadius: '2px',
-                              background: 'rgba(255, 255, 255, 0.08)',
+                              fontSize: '11px',
+                              padding: '2px 6px',
+                              borderRadius: 'var(--radius-xs)',
+                              background: 'var(--bg-raised)',
+                              border: '1px solid var(--border-subtle)',
                               color: 'var(--text-muted)',
                             }}
                           >
                             RFC1918
                           </span>
-                        ) : null}
+                        )}
                       </div>
                     </td>
 
-                    {/* Geo Location */}
-                    <td style={{ padding: '10px 16px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                    <td style={{ padding: '12px 16px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
                       {attack.is_private_ip ? (
-                        <span style={{ color: 'var(--text-muted)' }}>Internal Network</span>
+                        <span style={{ color: 'var(--text-muted)' }}>Internal network</span>
                       ) : attack.geoip_status === 'UNAVAILABLE' ? (
-                        <span style={{ color: 'var(--text-muted)' }}>GeoIP Unavailable</span>
+                        <span style={{ color: 'var(--text-muted)' }}>GeoIP unavailable</span>
+                      ) : attack.geo_country_code && attack.geo_country_code !== 'XX' ? (
+                        `${attack.geo_city}, ${attack.geo_country_code}`
                       ) : (
-                        <span>
-                          {attack.geo_country_code && attack.geo_country_code !== 'XX'
-                            ? `${attack.geo_city}, ${attack.geo_country_code}`
-                            : 'Unknown'}
-                        </span>
+                        'Unknown'
                       )}
                     </td>
 
-                    {/* Target HTTP Request */}
-                    <td className="mono" style={{ padding: '10px 16px', maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      <span style={{ color: '#38bdf8', fontWeight: 600, marginRight: '6px' }}>
+                    <td
+                      className="mono"
+                      style={{
+                        padding: '12px 16px',
+                        maxWidth: '260px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <span style={{ color: 'var(--text-primary)', fontWeight: 500, marginRight: '8px' }}>
                         {attack.http_method}
                       </span>
                       <span style={{ color: 'var(--text-secondary)' }}>{attack.request_path}</span>
                     </td>
 
-                    {/* Primary Attack Vector */}
-                    <td style={{ padding: '10px 16px', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
                       <span
                         className="mono"
                         style={{
-                          fontSize: '0.75rem',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          background: 'rgba(255, 255, 255, 0.04)',
+                          fontSize: '12px',
+                          padding: '2px 8px',
+                          borderRadius: 'var(--radius-sm)',
+                          background: 'var(--bg-raised)',
                           color: 'var(--text-secondary)',
                           border: '1px solid var(--border-subtle)',
                         }}
@@ -359,18 +353,17 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                       </span>
                     </td>
 
-                    {/* Actions */}
-                    <td style={{ padding: '10px 16px', textAlign: 'right' }}>
+                    <td style={{ padding: '12px 20px', textAlign: 'right' }}>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           onSelectAttack(attack);
                         }}
-                        className="soc-btn"
-                        style={{ padding: '3px 8px', fontSize: '0.6875rem' }}
+                        className="soc-btn soc-btn-sm"
                       >
                         <span>Details</span>
-                        <ExternalLink size={12} />
+                        <ExternalLink size={12} strokeWidth={1.5} />
                       </button>
                     </td>
                   </tr>
@@ -380,6 +373,6 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 };
