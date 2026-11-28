@@ -174,8 +174,8 @@
             type="email"
             id="auth-email-input"
             class="nw-input"
-            value="prosunbanerjee8@gmail.com"
-            placeholder="you@nowhereesports.gg"
+            value=""
+            placeholder="example@yourmail.com"
           />
         </div>
         <button type="button" id="btnSendOtp" onclick="triggerSendOtp()" class="nw-btn nw-btn-primary" style="width:100%;">
@@ -238,7 +238,7 @@
       <form action="/login" method="POST" style="display:flex;flex-direction:column;gap:14px;">
         <div class="nw-field">
           <label for="login-username" class="nw-label">Email or username</label>
-          <input type="text" id="login-username" name="username" class="nw-input" placeholder="fan@nowhereesports.gg" required />
+          <input type="text" id="login-username" name="username" class="nw-input" placeholder="example@yourmail.com" required />
         </div>
 
         <div class="nw-field">
@@ -302,7 +302,7 @@
 </div>
 
 <script>
-  let activeEmail = 'prosunbanerjee8@gmail.com';
+  let activeEmail = 'example@yourmail.com';
   let countdownSeconds = 38;
   let countdownTimerId = null;
   let isSubmitting = false;
@@ -355,14 +355,43 @@
     }
   }
 
+  function renderOtpDeliveryStatus(data) {
+    const badge = document.getElementById('resendStatusBadge');
+    if (!badge) return;
+    badge.replaceChildren();
+
+    const span = document.createElement('span');
+    if (data && data.resendSent) {
+      span.style.color = 'var(--live)';
+      span.textContent = 'Code delivered to your inbox via Resend.';
+      badge.appendChild(span);
+      return;
+    }
+
+    const reason = (data && data.resendError) ? data.resendError : 'Email delivery unavailable';
+    if (data && data.previewOtp) {
+      span.style.color = 'var(--warning)';
+      span.textContent = 'Resend error (' + reason + '). Local dev OTP: ';
+      const codePill = document.createElement('strong');
+      codePill.className = 'mono';
+      codePill.style.color = 'var(--text-primary)';
+      codePill.textContent = data.previewOtp;
+      span.appendChild(codePill);
+    } else {
+      span.style.color = '#fda4af';
+      span.textContent = 'Email delivery failed (' + reason + '). Check RESEND_API_KEY in .env.';
+    }
+    badge.appendChild(span);
+  }
+
   async function triggerSendOtp() {
     const input = document.getElementById('auth-email-input');
     const rawVal = input ? input.value.trim() : '';
-    activeEmail = rawVal || 'prosunbanerjee8@gmail.com';
+    activeEmail = rawVal || 'example@yourmail.com';
     const btnText = document.getElementById('btnSendOtpText');
     const btn = document.getElementById('btnSendOtp');
 
-    if (btnText) btnText.innerHTML = '<span class="otp-spinner"></span> Dispatching code...';
+    if (btnText) btnText.innerHTML = '<span class="otp-spinner"></span> Sending code...';
     if (btn) btn.disabled = true;
 
     try {
@@ -376,12 +405,7 @@
       document.getElementById('otp-step-verify').style.display = 'block';
       document.getElementById('displayVerifiedEmail').innerText = activeEmail;
 
-      const badge = document.getElementById('resendStatusBadge');
-      if (badge) {
-        badge.innerHTML = data.resendSent
-          ? '<span style="color:var(--live);">Code delivered to inbox via Resend.</span>'
-          : '<span style="color:var(--live);">Verification code dispatched to your inbox.</span>';
-      }
+      renderOtpDeliveryStatus(data);
 
       startCountdown();
       setupOtpInputHandlers();
@@ -393,6 +417,7 @@
       document.getElementById('otp-step-contact').style.display = 'none';
       document.getElementById('otp-step-verify').style.display = 'block';
       document.getElementById('displayVerifiedEmail').innerText = activeEmail;
+      renderOtpDeliveryStatus({ resendSent: false, resendError: 'Network error reaching auth server' });
       startCountdown();
       setupOtpInputHandlers();
     } finally {
@@ -506,14 +531,16 @@
 
   async function resendLiveOtp() {
     try {
-      await fetch('/auth/resend-otp', {
+      const resp = await fetch('/auth/resend-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: activeEmail })
       });
-      const badge = document.getElementById('resendStatusBadge');
-      if (badge) badge.innerHTML = '<span style="color:var(--live);">Fresh OTP dispatched via Resend.</span>';
-    } catch (e) {}
+      const data = await resp.json();
+      renderOtpDeliveryStatus(data);
+    } catch (e) {
+      renderOtpDeliveryStatus({ resendSent: false, resendError: 'Network error reaching auth server' });
+    }
     startCountdown();
   }
 
