@@ -584,7 +584,11 @@ async function sendOtpEmailViaResend(toEmail: string, otpCode: string): Promise<
       return { success: true, id: data.id };
     } else {
       console.warn(`[RESEND_API_WARN] Resend returned status ${resp.status}:`, data);
-      return { success: false, error: data.message || `Resend returned status ${resp.status}` };
+      const rawMsg = String(data?.message || '');
+      const safeError = rawMsg.includes('only send testing emails to your own email address')
+        ? 'Resend sandbox only permits the account owner email until a domain is verified at resend.com/domains'
+        : (rawMsg || `Resend returned status ${resp.status}`);
+      return { success: false, error: safeError };
     }
   } catch (err: any) {
     console.error(`[RESEND_NETWORK_ERROR]:`, err?.message || err);
