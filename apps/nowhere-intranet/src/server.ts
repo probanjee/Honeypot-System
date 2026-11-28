@@ -3,8 +3,10 @@
  * Starts HTTP server, connects to MongoDB, and registers graceful shutdown hooks.
  */
 
-import { createApp } from './app.js';
 import { loadEnvConfig } from './config/env.js';
+import { createApp } from './app.js';
+import { IEvidenceRepository } from './repository/evidenceRepository.interface.js';
+import { MockEvidenceRepository } from './repository/mockEvidenceRepository.js';
 import { MongoEvidenceRepository } from './repository/mongoEvidenceRepository.js';
 
 async function bootstrap() {
@@ -14,22 +16,31 @@ async function bootstrap() {
   console.log('===============================================================');
   console.log(`[INIT] Environment: ${env.nodeEnv}`);
   console.log(`[INIT] Target HTTP Port: ${env.port}`);
-  console.log(`[INIT] Connecting to MongoDB Evidence Store at ${env.mongoUri}...`);
 
-  const evidenceRepo = new MongoEvidenceRepository({
-    uri: env.mongoUri,
-    dbName: env.mongoDbName,
-  });
+  let evidenceRepo: IEvidenceRepository;
+  let closeStore: (() => Promise<void>) | null = null;
+  if (process.env.USE_MOCK_EVIDENCE === 'true') {
+    console.log('[INIT] USE_MOCK_EVIDENCE=true -> Using explicit MockEvidenceRepository');
+    evidenceRepo = new MockEvidenceRepository();
+  } else {
+    console.log(`[INIT] Connecting to MongoDB Evidence Store at ${env.mongoUri}...`);
+    const mongoRepo = new MongoEvidenceRepository({
+      uri: env.mongoUri,
+      dbName: env.mongoDbName,
+    });
 
-  try {
-    await evidenceRepo.connect();
-    console.log(`[INIT] MongoDB connected successfully (Database: ${env.mongoDbName})`);
-  } catch (err) {
-    console.error(`\n[FATAL] MongoDB connection failed: ${(err as Error).message}`);
-    console.error('[DIAGNOSTIC] Ensure MongoDB is running locally on port 27017 or launch via Docker:');
-    console.error('             docker run -d -p 127.0.0.1:27017:27017 --name vigilance-mongo mongo:7.0');
-    console.error('[POLICY] Per VIGILANCE ADR-006, silent in-memory fallback is disabled in development.\n');
-    process.exit(1);
+    try {
+      await mongoRepo.connect();
+      console.log(`[INIT] MongoDB connected successfully (Database: ${env.mongoDbName})`);
+      evidenceRepo = mongoRepo;
+      closeStore = () => mongoRepo.close();
+    } catch (err) {
+      console.error(`\n[FATAL] MongoDB connection failed: ${(err as Error).message}`);
+      console.error('[DIAGNOSTIC] Ensure MongoDB is running locally on port 27017 or launch via Docker:');
+      console.error('             docker run -d -p 127.0.0.1:27017:27017 --name vigilance-mongo mongo:7.0');
+      console.error('[POLICY] Per VIGILANCE ADR-006, silent in-memory fallback is disabled in development.\n');
+      process.exit(1);
+    }
   }
 
   const app = createApp({
@@ -48,9 +59,11 @@ async function bootstrap() {
 
   // Graceful shutdown handling
   const shutdown = async (signal: string) => {
-    console.log(`\n[SHUTDOWN] Received ${signal}. Closing HTTP listener and MongoDB connections...`);
+    console.log(`\n[SHUTDOWN] Received ${signal}. Closing HTTP listener and store connections...`);
     server.close(async () => {
-      await evidenceRepo.close();
+      if (closeStore) {
+        await closeStore();
+      }
       console.log('[SHUTDOWN] Clean exit completed.');
       process.exit(0);
     });

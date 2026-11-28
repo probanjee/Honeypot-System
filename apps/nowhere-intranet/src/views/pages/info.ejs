@@ -1,33 +1,51 @@
-<%- include('../layouts/header', { title: pageTitle }) %>
+<%- include('../layouts/header') %>
 
-<div style="max-width: 860px; margin: 2.5rem auto 4rem;">
-  <div class="card" style="padding: 3rem 2.5rem; border-color: rgba(255, 42, 75, 0.25);">
-    <div style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem;">
-      <div style="display: inline-block; padding: 4px 12px; border-radius: 9999px; background: rgba(255, 42, 75, 0.15); border: 1px solid rgba(255, 42, 75, 0.35); color: var(--accent); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.75rem;" class="mono">
-        OFFICIAL DOCUMENTATION &bull; NOWHERE ESPORTS
-      </div>
-      <h1 style="font-size: 2.2rem; font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; color: #fff;">
-        <%= pageTitle %>
-      </h1>
-      <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.5rem;">
-        <%= pageSubtitle %>
-      </p>
+<div style="max-width:780px;margin:0 auto;">
+  <div class="nw-page-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;">
+    <div>
+      <span class="nw-badge nw-badge-crimson" style="margin-bottom:8px;">Governance &amp; Information</span>
+      <h1 class="nw-page-title"><%= typeof pageTitle !== 'undefined' ? pageTitle : (typeof title !== 'undefined' ? title : 'Nowhere Esports Documentation') %></h1>
+      <% if (typeof pageSubtitle !== 'undefined' && pageSubtitle) { %>
+        <p class="nw-page-sub"><%= pageSubtitle %></p>
+      <% } else if (typeof subtitle !== 'undefined' && subtitle) { %>
+        <p class="nw-page-sub"><%= subtitle %></p>
+      <% } %>
     </div>
-
-    <div style="color: #cbd5e1; line-height: 1.8; font-size: 0.95rem; display: flex; flex-direction: column; gap: 1.5rem;">
-      <%- contentHtml %>
-    </div>
-
-    <div style="margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-      <span class="mono" style="font-size: 0.75rem; color: var(--text-muted);">
-        LAST REVISED: MARCH 2026 &bull; LEGAL ID: NW-LEG-<%= Math.floor(100 + Math.random() * 900) %>
-      </span>
-      <a href="/" style="color: var(--accent); text-decoration: none; font-weight: 700; font-size: 0.85rem;">
-        &larr; Back to Public Hub
-      </a>
-    </div>
+    <span class="mono nw-badge">Doc Rev: NW-2026-04</span>
   </div>
+
+  <article class="nw-card nw-info-body" style="padding:26px;font-size:14px;color:var(--text-secondary);line-height:1.7;">
+    <% if (typeof contentHtml !== 'undefined' && contentHtml) { %>
+      <%- contentHtml %>
+    <% } else if (typeof content !== 'undefined' && content) { %>
+      <div style="white-space:pre-line;"><%= content %></div>
+    <% } else { %>
+      <p>Official documentation for Nowhere Esports intranet members, players, and tournament partners.</p>
+    <% } %>
+
+    <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-muted);">
+      <span>Contact governance desk: <a href="mailto:prosunbanerjee8@gmail.com" style="color:var(--text-primary);">prosunbanerjee8@gmail.com</a></span>
+      <a href="/" class="nw-btn nw-btn-sm">Return Home</a>
+    </div>
+  </article>
 </div>
 
-<%- include('../layouts/footer') %>
+<style>
+  .nw-info-body p {
+    margin-bottom: 12px;
+  }
+  .nw-info-body h3,
+  .nw-info-body h4 {
+    color: var(--text-primary) !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    margin-top: 18px !important;
+    margin-bottom: 8px !important;
+  }
+  .nw-info-body ul {
+    padding-left: 20px;
+    margin-bottom: 12px;
+  }
+</style>
 
+<%- include('../layouts/footer') %>

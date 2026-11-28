@@ -4,14 +4,24 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Automatically load local .env file if available
 try {
   if (typeof (process as any).loadEnvFile === 'function') {
-    if (fs.existsSync('.env')) {
-      (process as any).loadEnvFile('.env');
-    } else if (fs.existsSync('../../.env')) {
-      (process as any).loadEnvFile('../../.env');
+    const candidates = [
+      path.resolve(process.cwd(), '.env'),
+      path.resolve(__dirname, '..', '..', '.env'),
+      path.resolve(process.cwd(), '..', '..', '.env'),
+    ];
+    for (const envPath of candidates) {
+      if (fs.existsSync(envPath)) {
+        (process as any).loadEnvFile(envPath);
+        break;
+      }
     }
   }
 } catch {

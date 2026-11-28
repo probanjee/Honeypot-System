@@ -42,7 +42,9 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
   onSelectAttack,
   filterBar,
 }) => {
-  const [activeTab, setActiveTab] = useState<'live' | 'history'>('live');
+  const [selectedTab, setSelectedTab] = useState<'live' | 'history' | null>(null);
+  const activeTab: 'live' | 'history' =
+    selectedTab ?? (liveAttacks.length > 0 || historicalAttacks.length === 0 ? 'live' : 'history');
 
   const displayedAttacks = activeTab === 'live' ? liveAttacks : historicalAttacks;
   const liveEmptyState = isStreamPaused
@@ -84,7 +86,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
           <div className="soc-segmented">
             <button
               type="button"
-              onClick={() => setActiveTab('live')}
+              onClick={() => setSelectedTab('live')}
               className={`soc-seg-btn ${activeTab === 'live' ? 'active' : ''}`}
             >
               <Radio size={14} strokeWidth={1.5} />
@@ -96,7 +98,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
 
             <button
               type="button"
-              onClick={() => setActiveTab('history')}
+              onClick={() => setSelectedTab('history')}
               className={`soc-seg-btn ${activeTab === 'history' ? 'active' : ''}`}
             >
               <History size={14} strokeWidth={1.5} />

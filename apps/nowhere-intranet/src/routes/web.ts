@@ -255,7 +255,7 @@ const REGISTERED_USERS = new Map<string, UserProfile>([
     id: 'usr-pro-002',
     username: 'prosun',
     gamertag: 'Prosun_OP',
-    email: 'prosunbanerjee8@gmail.com',
+    email: 'example@yourmail.com',
     avatar: '👑',
     level: 25,
     xp: 9800,
@@ -536,33 +536,33 @@ ACTIVE_EMAIL_OTPS.set('fan@nowhereesports.gg', {
 });
 
 // Resend Email Dispatch Helper (Real OTP Delivery)
-const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
-
 async function sendOtpEmailViaResend(toEmail: string, otpCode: string): Promise<{ success: boolean; id?: string; error?: string }> {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey || apiKey === 'your_resend_api_key_here') {
+    return { success: false, error: 'RESEND_API_KEY is not configured' };
+  }
+
   try {
     const payload = {
-      from: 'Nowhere Esports <onboarding@resend.dev>',
+      from: process.env.RESEND_FROM_EMAIL || 'Nowhere Esports <onboarding@resend.dev>',
       to: [toEmail],
       subject: `Nowhere Esports Security Code: ${otpCode}`,
       html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #07090e; color: #f8fafc; padding: 40px 20px;">
-          <div style="max-width: 500px; margin: 0 auto; background: #0e1320; border: 1px solid rgba(255, 42, 75, 0.35); border-radius: 20px; padding: 32px 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
-            <div style="display: inline-block; background: rgba(255, 42, 75, 0.15); color: #ff2a4b; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 9999px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px;">
-              NOWHERE ESPORTS OFFICIAL AUTH
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f0f10; color: #f4f4f5; padding: 36px 20px;">
+          <div style="max-width: 480px; margin: 0 auto; background: #141415; border: 1px solid #27272a; border-radius: 12px; padding: 28px 24px; text-align: center;">
+            <div style="display: inline-block; background: rgba(229, 57, 79, 0.12); color: #e5394f; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;">
+              Nowhere Esports Auth
             </div>
-            <h1 style="font-size: 24px; font-weight: 800; color: #ffffff; margin: 0 0 10px;">Security Verification Code</h1>
-            <p style="font-size: 14px; color: #94a3b8; line-height: 1.5; margin: 0 0 24px;">
-              Enter this 4-digit security code on Nowhere Esports to verify your Gmail and unlock the Fan & Player Lounge.
+            <h1 style="font-size: 22px; font-weight: 700; color: #f4f4f5; margin: 0 0 10px;">Security Verification Code</h1>
+            <p style="font-size: 14px; color: #a1a1aa; line-height: 1.5; margin: 0 0 22px;">
+              Enter this 4-digit security code on Nowhere Esports to verify your email address and unlock the Fan Portal.
             </p>
-            <div style="background: rgba(245, 158, 11, 0.08); border: 2px dashed #f59e0b; border-radius: 16px; padding: 18px 24px; margin: 0 auto 24px; display: inline-block; letter-spacing: 14px; font-size: 38px; font-weight: 900; color: #ffffff; font-family: 'JetBrains Mono', monospace; text-shadow: 0 0 20px rgba(245, 158, 11, 0.4);">
+            <div style="background: #1a1a1c; border: 1px solid #38383d; border-radius: 8px; padding: 14px 22px; margin: 0 auto 22px; display: inline-block; letter-spacing: 12px; font-size: 32px; font-weight: 700; color: #ffffff; font-family: monospace;">
               ${otpCode}
             </div>
-            <p style="font-size: 12px; color: #64748b; margin: 0 0 20px;">
-              This code expires in 10 minutes. If you did not request this code, you can safely disregard this email.
+            <p style="font-size: 12px; color: #71717a; margin: 0;">
+              This code expires in 10 minutes. If you did not request this code, you can disregard this email.
             </p>
-            <div style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 16px; font-size: 11px; color: #475569;">
-              256-Bit Encrypted Authentication • Nowhere Threat Defense Protected
-            </div>
           </div>
         </div>
       `,
@@ -571,7 +571,7 @@ async function sendOtpEmailViaResend(toEmail: string, otpCode: string): Promise<
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
         'User-Agent': 'Nowhere-Esports/1.0',
       },
@@ -580,11 +580,11 @@ async function sendOtpEmailViaResend(toEmail: string, otpCode: string): Promise<
 
     const data = (await resp.json()) as any;
     if (resp.ok) {
-      console.log(`[RESEND_SUCCESS] Dispatched OTP ${otpCode} to ${toEmail} (ID: ${data.id})`);
+      console.log(`[RESEND_SUCCESS] Dispatched OTP to ${toEmail} (ID: ${data.id})`);
       return { success: true, id: data.id };
     } else {
       console.warn(`[RESEND_API_WARN] Resend returned status ${resp.status}:`, data);
-      return { success: false, error: data.message || 'Resend delivery issue' };
+      return { success: false, error: data.message || `Resend returned status ${resp.status}` };
     }
   } catch (err: any) {
     console.error(`[RESEND_NETWORK_ERROR]:`, err?.message || err);
@@ -597,16 +597,16 @@ webRouter.get('/verify-otp', (_req: Request, res: Response) => {
   res.redirect('/login');
 });
 
-// Send Gmail / Email OTP - POST
+// Send Email OTP - POST
 webRouter.post('/auth/send-otp', async (req: Request, res: Response) => {
   let email = ((req.body.email || '') as string).trim();
   if (!email) {
-    email = 'fan@nowhereesports.gg';
+    email = 'example@yourmail.com';
   }
 
   // Ensure format
   if (!email.includes('@')) {
-    email = `${email}@gmail.com`;
+    email = `${email}@yourmail.com`;
   }
 
   // Generate 4-digit numeric code: 5656 for fan showcase, or random 4 digits
@@ -622,13 +622,18 @@ webRouter.post('/auth/send-otp', async (req: Request, res: Response) => {
 
   // Dispatch real email via Resend API
   const resendResult = await sendOtpEmailViaResend(email, code);
+  const exposePreviewOtp = !resendResult.success && process.env.NODE_ENV !== 'production';
 
   return res.json({
     status: 'success',
-    message: `Security OTP sent to ${email}`,
+    message: resendResult.success
+      ? `Security OTP sent to ${email}`
+      : `Email delivery failed for ${email}: ${resendResult.error || 'Resend error'}`,
     email,
     resendSent: resendResult.success,
     resendId: resendResult.id,
+    resendError: resendResult.error,
+    ...(exposePreviewOtp ? { previewOtp: code } : {}),
   });
 });
 
@@ -693,8 +698,8 @@ webRouter.post('/auth/verify-otp', (req: Request, res: Response) => {
 // Resend OTP - POST
 webRouter.post('/auth/resend-otp', async (req: Request, res: Response) => {
   let email = ((req.body.email || '') as string).trim();
-  if (!email) email = 'fan@nowhereesports.gg';
-  if (!email.includes('@')) email = `${email}@gmail.com`;
+  if (!email) email = 'example@yourmail.com';
+  if (!email.includes('@')) email = `${email}@yourmail.com`;
 
   const newCode = email.toLowerCase().includes('fan@')
     ? '5656'
@@ -707,12 +712,16 @@ webRouter.post('/auth/resend-otp', async (req: Request, res: Response) => {
   });
 
   const resendResult = await sendOtpEmailViaResend(email, newCode);
+  const exposePreviewOtp = !resendResult.success && process.env.NODE_ENV !== 'production';
 
   return res.json({
     status: 'success',
-    message: 'New OTP sent to ' + email,
-    otp: newCode,
+    message: resendResult.success
+      ? 'New OTP sent to ' + email
+      : `Email delivery failed for ${email}: ${resendResult.error || 'Resend error'}`,
     resendSent: resendResult.success,
+    resendError: resendResult.error,
+    ...(exposePreviewOtp ? { previewOtp: newCode } : {}),
   });
 });
 
