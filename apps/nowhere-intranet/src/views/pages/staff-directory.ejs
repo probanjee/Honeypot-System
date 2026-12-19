@@ -1,26 +1,33 @@
 <%- include('../layouts/header') %>
 
 <%
-  const defaultStaff = [
-    { name: 'Prosun Banerjee', role: 'Tournament Director', department: 'Executive Operations', email: 'director@nowhereesports.gg', status: 'Active' },
-    { name: 'Aarav Mehta', role: 'Lead Broadcast Producer', department: 'Broadcast Engineering', email: 'broadcast@nowhereesports.gg', status: 'Active' },
-    { name: 'Kenji Takahashi', role: 'Chief Tournament Arbiter', department: 'Competitive Integrity', email: 'referees@nowhereesports.gg', status: 'Active' },
-    { name: 'Rohan Das', role: 'Anti-Cheat & Security Lead', department: 'Infrastructure Security', email: 'secops@nowhereesports.gg', status: 'Active' },
-    { name: 'Elena Vance', role: 'Roster Operations Manager', department: 'Player Relations', email: 'rosters@nowhereesports.gg', status: 'Active' },
-    { name: 'Vikram Sen', role: 'Match Cluster Engineer', department: 'Game Server Ops', email: 'noc@nowhereesports.gg', status: 'Active' }
-  ];
-  const staffRows = typeof staff !== 'undefined' && Array.isArray(staff) ? staff : defaultStaff;
+  const staffRows = typeof staff !== 'undefined' && Array.isArray(staff) ? staff : [];
+  const authed = typeof isOperator !== 'undefined' && Boolean(isOperator);
 %>
 
 <div class="nw-page-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
   <div>
     <h1 class="nw-page-title">Staff & Production Directory</h1>
     <p class="nw-page-sub">
-      Internal roster for broadcast producers, referee administrators, arena directors, and network reliability engineers.
+      Official operations roster for tournament leadership, broadcast engineers, and infrastructure staff.
     </p>
   </div>
-  <span class="mono nw-badge">Verified Internal Directory</span>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <% if (authed) { %>
+      <span class="mono nw-badge nw-badge-live">Operator view (unredacted)</span>
+    <% } else { %>
+      <span class="mono nw-badge">Public read-only view</span>
+      <a href="/ops/login?next=/staff/directory" class="nw-btn nw-btn-sm">Operator Sign In</a>
+    <% } %>
+  </div>
 </div>
+
+<% if (!authed) { %>
+  <div class="nw-alert" style="margin-bottom:16px;">
+    Direct email addresses, clearance tiers, and badge identifiers are redacted for unauthenticated visitors.
+    <a href="/ops/login?next=/staff/directory" style="color:var(--text-primary);margin-left:6px;">Sign in as operator &rarr;</a>
+  </div>
+<% } %>
 
 <section class="nw-card">
   <div class="nw-table-wrap">
@@ -31,6 +38,7 @@
           <th>Title</th>
           <th>Department</th>
           <th>Desk / Handle</th>
+          <th>Clearance</th>
           <th style="text-align:right;">Status</th>
         </tr>
       </thead>
@@ -40,7 +48,8 @@
             <td style="font-weight:600;color:var(--text-primary);"><%= member.name %></td>
             <td><%= member.role %></td>
             <td><%= member.department || 'Operations' %></td>
-            <td class="mono" style="font-size:12px;"><%= member.email || member.handle || 'ops@nowhereesports.gg' %></td>
+            <td class="mono" style="font-size:12px;"><%= member.email %></td>
+            <td class="mono" style="font-size:12px;"><%= member.clearance %></td>
             <td style="text-align:right;">
               <span class="nw-badge nw-badge-live"><span class="nw-dot"></span><%= member.status || 'Active' %></span>
             </td>

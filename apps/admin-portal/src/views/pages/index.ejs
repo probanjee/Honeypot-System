@@ -6,16 +6,31 @@
     <p class="page-subtitle">Match server infrastructure, circuit tournaments, and decoy probe controls</p>
   </div>
   <div class="page-actions">
-    <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" class="btn btn-secondary">
+    <a href="<%= socRadarUrl %>/" target="_blank" rel="noreferrer" class="btn btn-secondary">
       <span>Open SOC Radar</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
     </a>
-    <a href="/tournaments" class="btn btn-primary">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-      <span>Add tournament</span>
-    </a>
+    <% if (isOperator) { %>
+      <a href="/tournaments" class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <span>Add tournament</span>
+      </a>
+    <% } else { %>
+      <a href="/login" class="btn btn-primary">Sign in to manage</a>
+    <% } %>
   </div>
 </div>
+
+<% if (typeof backendError !== 'undefined' && backendError) { %>
+  <div class="toast toast--visible toast--error" style="position: static; margin-bottom: 16px;">
+    <span>Shared backend unreachable: <%= backendError %>. Live stats and persistence are degraded.</span>
+  </div>
+<% } else if (!isOperator) { %>
+  <div class="card" style="padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+    <span>Viewing read-only public demo mode. Server IPs, staff tokens, and mutation controls require operator sign-in.</span>
+    <a href="/login" class="card-link">Sign in &rarr;</a>
+  </div>
+<% } %>
 
 <!-- Notification Toast -->
 <div id="toastNotification" class="toast" role="status" aria-live="polite">
@@ -27,26 +42,26 @@
 <div class="stat-grid">
   <div class="stat-card">
     <div class="stat-label">Active tournaments</div>
-    <div class="stat-value"><%= stats.activeTournaments %></div>
+    <div class="stat-value" id="statActiveTournaments"><%= stats.activeTournaments %></div>
     <div class="stat-meta"><%= stats.totalTournaments %> scheduled in circuit</div>
   </div>
 
   <div class="stat-card">
     <div class="stat-label">Match servers online</div>
     <div class="stat-value"><%= stats.onlineServers %> / <%= stats.totalServers %></div>
-    <div class="stat-meta">128.0 Hz across 4 regions</div>
+    <div class="stat-meta">128.0 Hz across <%= stats.totalServers %> nodes</div>
   </div>
 
   <div class="stat-card">
-    <div class="stat-label">Honeypot decoy sensors</div>
-    <div class="stat-value">4</div>
-    <div class="stat-meta">Armed and logging to Kafka</div>
+    <div class="stat-label">Ingested attack events</div>
+    <div class="stat-value"><%= stats.totalAttacks %></div>
+    <div class="stat-meta">Persisted in Vigilance store</div>
   </div>
 
   <div class="stat-card">
-    <div class="stat-label">Synthetic probes sent</div>
+    <div class="stat-label">Admin probes captured</div>
     <div class="stat-value stat-value--accent" id="statProbeCount"><%= stats.probesSent %></div>
-    <div class="stat-meta">Forwarded to Vigilance Radar</div>
+    <div class="stat-meta">Verified admin-probe origin</div>
   </div>
 </div>
 
@@ -100,7 +115,7 @@
                 </span>
               </td>
               <td class="text-right nowrap">
-                <button type="button" onclick="restartServer('<%= server.id %>', '<%= server.name %>')" class="btn btn-secondary btn-sm">
+                <button type="button" onclick="restartServer('<%= server.id %>', '<%= server.name %>')" class="btn btn-secondary btn-sm" <%= !isOperator ? 'disabled title="Sign in required"' : '' %>>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                   <span>Cycle</span>
                 </button>
@@ -127,7 +142,7 @@
     </p>
 
     <div class="probe-list">
-      <button type="button" onclick="fireSyntheticProbe('SQL_INJECTION')" class="probe-btn">
+      <button type="button" onclick="fireSyntheticProbe('SQL_INJECTION')" class="probe-btn" <%= !isOperator ? 'disabled title="Sign in required"' : '' %>>
         <span class="probe-btn-label">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
           <span>SQL injection probe</span>
@@ -135,7 +150,7 @@
         <span class="probe-code">SIG-SQLI</span>
       </button>
 
-      <button type="button" onclick="fireSyntheticProbe('COMMAND_INJECTION')" class="probe-btn">
+      <button type="button" onclick="fireSyntheticProbe('COMMAND_INJECTION')" class="probe-btn" <%= !isOperator ? 'disabled title="Sign in required"' : '' %>>
         <span class="probe-btn-label">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
           <span>Command injection trap</span>
@@ -143,7 +158,7 @@
         <span class="probe-code">SIG-RCE</span>
       </button>
 
-      <button type="button" onclick="fireSyntheticProbe('PATH_TRAVERSAL')" class="probe-btn">
+      <button type="button" onclick="fireSyntheticProbe('PATH_TRAVERSAL')" class="probe-btn" <%= !isOperator ? 'disabled title="Sign in required"' : '' %>>
         <span class="probe-btn-label">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
           <span>Path traversal probe</span>
@@ -151,7 +166,7 @@
         <span class="probe-code">SIG-TRAV</span>
       </button>
 
-      <button type="button" onclick="fireSyntheticProbe('BRUTE_FORCE')" class="probe-btn">
+      <button type="button" onclick="fireSyntheticProbe('BRUTE_FORCE')" class="probe-btn" <%= !isOperator ? 'disabled title="Sign in required"' : '' %>>
         <span class="probe-btn-label">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
           <span>Admin brute force</span>
@@ -162,7 +177,7 @@
 
     <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
       <span style="font-size: 12px; color: var(--text-muted);">Live stream target</span>
-      <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" class="card-link">
+      <a href="<%= socRadarUrl %>/" target="_blank" rel="noreferrer" class="card-link">
         <span>Watch on SOC Radar</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
       </a>
@@ -215,8 +230,8 @@
               </span>
             </td>
             <td class="text-right nowrap">
-              <button type="button" onclick="toggleTournamentStatus('<%= t.id %>')" class="btn btn-secondary btn-sm">
-                Toggle status
+              <button type="button" onclick="toggleTournamentStatus('<%= t.id %>')" class="btn btn-secondary btn-sm" <%= !isOperator ? 'disabled title="Sign in required"' : '' %>>
+                Cycle status
               </button>
             </td>
           </tr>
@@ -242,21 +257,22 @@
   }
 
   async function restartServer(serverId, serverName) {
-    showToast(`Initiating 128-tick cycle for ${serverName}`, true);
     try {
-      await fetch('/api/servers/restart', {
+      const res = await fetch('/api/servers/restart', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ serverId })
       });
-      showToast(`Node ${serverName} re-synchronized at 128.0 Hz`, true);
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      showToast(`Node ${serverName} cycled and persisted in audit logs`, true);
     } catch (err) {
-      showToast(`Restart command sent to ${serverName}`, true);
+      showToast(`Restart failed: ${err.message}`, false);
     }
   }
 
   async function fireSyntheticProbe(vector) {
-    showToast(`Dispatching probe ${vector} to decoy sensor`, true);
+    showToast(`Dispatching ${vector} probe to sensor...`, true);
     try {
       const res = await fetch('/api/security/probe', {
         method: 'POST',
@@ -264,13 +280,18 @@
         body: JSON.stringify({ vector })
       });
       const data = await res.json();
+      if (!res.ok || !data.ingested) {
+        showToast(`Probe not confirmed (${data.ingestStatus || data.error || 'HTTP ' + res.status})`, false);
+        return;
+      }
       const countEl = document.getElementById('statProbeCount');
-      if (countEl && data.totalProbes) {
+      if (countEl && typeof data.totalProbes === 'number') {
         countEl.textContent = data.totalProbes;
       }
-      showToast(`Probe ${vector} captured and forwarded to <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" style="text-decoration: underline;">SOC Radar</a>`, true);
+      const shortId = data.eventId ? data.eventId.slice(0, 8) : 'confirmed';
+      showToast(`Probe ingested (Event ${shortId}) — <a href="${data.vigilanceUrl || '<%= socRadarUrl %>'}" target="_blank" rel="noreferrer" style="text-decoration: underline;">View on SOC Radar</a>`, true);
     } catch (err) {
-      showToast(`Probe ${vector} sent to honeypot pipeline`, true);
+      showToast(`Probe dispatch failed: ${err.message}`, false);
     }
   }
 
@@ -278,15 +299,21 @@
     try {
       const res = await fetch(`/api/tournaments/${id}/toggle`, { method: 'POST' });
       const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || data.error || `HTTP ${res.status}`);
       const badge = document.getElementById(`badge-${id}`);
       if (badge && data.newStatus) {
         const isLive = data.newStatus === 'LIVE';
-        badge.className = `status-tag ${isLive ? 'status-tag--live' : 'status-tag--warn'}`;
-        badge.innerHTML = `<span class="status-dot ${isLive ? 'status-dot--live' : 'status-dot--warn'}" aria-hidden="true"></span><span>${data.newStatus}</span>`;
+        const isInfo = data.newStatus === 'UPCOMING';
+        badge.className = `status-tag ${isLive ? 'status-tag--live' : (isInfo ? 'status-tag--info' : 'status-tag--warn')}`;
+        badge.innerHTML = `<span class="status-dot ${isLive ? 'status-dot--live' : (isInfo ? 'status-dot--info' : 'status-dot--warn')}" aria-hidden="true"></span><span>${data.newStatus}</span>`;
       }
-      showToast(`Tournament ${id} updated to ${data.newStatus}`, true);
+      const activeEl = document.getElementById('statActiveTournaments');
+      if (activeEl && typeof data.activeTournaments === 'number') {
+        activeEl.textContent = String(data.activeTournaments);
+      }
+      showToast(`Tournament ${id} transitioned to ${data.newStatus}`, true);
     } catch (err) {
-      showToast(`Tournament status updated`, true);
+      showToast(`Status update failed: ${err.message}`, false);
     }
   }
 </script>

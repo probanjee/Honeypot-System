@@ -3,11 +3,18 @@
 import type { AttackDetail, AttackFilters, AttackSignature, PaginatedAttacks } from '../types/attacks';
 import type { SummaryAnalytics, TimeWindowOption } from '../types/analytics';
 
+const configuredBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim();
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  (typeof window !== 'undefined' && window.location.hostname
-    ? `${window.location.protocol}//${window.location.hostname}:8000`
-    : 'http://localhost:8000')
+  configuredBaseUrl ||
+  (import.meta.env.DEV || isLocalHost
+    ? typeof window !== 'undefined' && window.location.hostname
+      ? `${window.location.protocol}//${window.location.hostname}:8000`
+      : 'http://localhost:8000'
+    : '')
 ).replace(/\/$/, '');
 export const API_PREFIX = '/api/v1';
 
@@ -24,6 +31,9 @@ export class ApiError extends Error {
 }
 
 async function fetchJson<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new Error('Backend API URL is not configured (set VITE_API_BASE_URL).');
+  }
   const url = `${API_BASE_URL}${API_PREFIX}${endpoint}`;
   const response = await fetch(url, {
     ...options,

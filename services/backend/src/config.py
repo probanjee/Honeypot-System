@@ -3,9 +3,9 @@ VIGILANCE Analytical Backend API Configuration (Phase 4)
 Environment-driven settings using Pydantic Settings.
 """
 
-from typing import List
+from typing import List, Union
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field
+from pydantic import Field, field_validator
 
 
 class Settings(BaseSettings):
@@ -24,19 +24,47 @@ class Settings(BaseSettings):
     db_timeout_seconds: float = Field(default=10.0, description="Query timeout")
 
     # Security & CORS
-    cors_origins: List[str] = Field(
+    cors_origins: Union[List[str], str] = Field(
         default=[
             "http://localhost:3000",
             "http://127.0.0.1:3000",
+            "http://localhost:3001",
+            "http://127.0.0.1:3001",
             "http://localhost:5173",
-            "http://127.0.0.1:5173"
+            "http://127.0.0.1:5173",
+            "https://owhere-esports-portal.vercel.app",
+            "https://honeypot-system-rho.vercel.app",
+            "https://vigilance-soc-radar.vercel.app",
         ],
-        description="Allowed CORS origins for the SOC dashboard"
+        description="Allowed CORS origins for portals and SOC dashboard"
     )
     cursor_signing_secret: str = Field(
         default="vigilance-secure-cursor-hmac-key-change-in-production",
         description="HMAC secret used to sign and verify pagination cursors"
     )
+    sensor_ingest_secret: str = Field(
+        default="dev-vigilance-sensor-secret-change-in-prod",
+        description="Shared secret authenticating POST /api/v1/ingest from sensor nodes"
+    )
+    ops_api_secret: str = Field(
+        default="dev-vigilance-ops-secret-change-in-prod",
+        description="Shared secret authenticating internal ops mutations and sensitive reads"
+    )
+    public_demo_mode: bool = Field(
+        default=True,
+        description="Allow read-only redacted telemetry/catalog access when unauthenticated"
+    )
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            stripped = v.strip()
+            if stripped.startswith("["):
+                import json
+                return json.loads(stripped)
+            return [origin.strip() for origin in stripped.split(",") if origin.strip()]
+        return v
 
     # Kafka Configuration (for SSE Stream ingestion)
     kafka_bootstrap_servers: str = Field(

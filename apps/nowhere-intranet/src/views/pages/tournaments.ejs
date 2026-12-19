@@ -1,183 +1,109 @@
 <%- include('../layouts/header') %>
 
+<%
+  const list = Array.isArray(tournaments) ? tournaments : [];
+  const bracket = (typeof featuredBracket !== 'undefined' && featuredBracket && typeof featuredBracket === 'object') ? featuredBracket : {};
+  const qf = Array.isArray(bracket.quarterfinals) ? bracket.quarterfinals : [
+    { teamA: 'Nowhere Pro', scoreA: 2, teamB: 'Sentinels', scoreB: 1, status: 'FINAL' },
+    { teamA: 'Fnatic', scoreA: 2, teamB: 'Paper Rex', scoreB: 0, status: 'FINAL' },
+    { teamA: 'Team Liquid', scoreA: 2, teamB: 'DRX', scoreB: 1, status: 'FINAL' },
+    { teamA: 'LOUD', scoreA: 2, teamB: 'EDward Gaming', scoreB: 1, status: 'FINAL' },
+  ];
+  const sf = Array.isArray(bracket.semifinals) ? bracket.semifinals : [
+    { teamA: 'Nowhere Pro', scoreA: 2, teamB: 'Fnatic', scoreB: 1, status: 'FINAL' },
+    { teamA: 'Team Liquid', scoreA: 2, teamB: 'LOUD', scoreB: 1, status: 'FINAL' },
+  ];
+  const finalMatch = bracket.final || {
+    teamA: 'Nowhere Pro',
+    scoreA: 2,
+    teamB: 'Team Liquid',
+    scoreB: 1,
+    status: 'LIVE',
+    note: 'Map 4: Haven (In progress — first to 3 maps)',
+  };
+%>
+
 <div class="nw-page-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
   <div>
     <h1 class="nw-page-title">Official Tournaments</h1>
     <p class="nw-page-sub">
-      2026 competitive circuit schedules, confirmed prize pools, live match theaters, and playoff bracket trees.
+      2026 competitive circuit schedules, confirmed prize pools, highlight replays, and live playoff bracket trees.
+      <% if (typeof liveBackend !== 'undefined' && !liveBackend) { %>
+        <span class="mono" style="color:var(--warning);"> (Offline snapshot)</span>
+      <% } %>
     </p>
   </div>
-  <a href="/register" class="nw-btn nw-btn-primary">Register Team Roster</a>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span class="mono nw-badge"><%= list.length %> events</span>
+    <a href="/register" class="nw-btn nw-btn-primary">Register Team Roster</a>
+  </div>
 </div>
 
 <div class="nw-grid-2" style="margin-bottom:32px;">
-  <!-- 1. Valorant Tokyo Masters -->
-  <article class="nw-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
-        <div>
-          <span class="mono" style="font-size:12px;color:var(--text-muted);">Valorant &middot; Tokyo, Japan</span>
-          <h2 class="nw-h2" style="margin-top:4px;">Tokyo Masters Invitational 2026</h2>
-        </div>
-        <span class="nw-badge nw-badge-live"><span class="nw-dot"></span>Live Now</span>
-      </div>
-
-      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
-        16 invited tier-1 squads competing in a double-elimination LAN bracket with Best-of-5 Grand Finals.
-      </p>
-
-      <div class="nw-card-inset">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:4px;">
-          <span>Nowhere Pro (2) vs Team Liquid (1)</span>
-          <span class="mono" style="color:var(--live);">Map 3: Haven</span>
-        </div>
-        <div class="mono" style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
-          <span>Format: Double Elim Bo3 / Bo5</span>
-          <span>142,800 watching</span>
-        </div>
-      </div>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);gap:10px;flex-wrap:wrap;">
+  <% list.forEach(function (t) {
+    const isLive = t.status === 'LIVE' || t.status === 'LIVE_NOW';
+    const isReg = t.status === 'REGISTRATION';
+    const badgeCls = isLive ? 'nw-badge-live' : isReg ? 'nw-badge-warn' : 'nw-badge-info';
+    const prizeText = t.prize_formatted || t.prize_pool || ('$' + Number(t.prize_usd || 0).toLocaleString() + ' USD');
+    const streamId = t.stream_video_id || '';
+    const streamMode = t.stream_mode || 'DEMO_HIGHLIGHT';
+  %>
+    <article class="nw-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
       <div>
-        <div style="font-size:11px;color:var(--text-muted);">Prize Pool</div>
-        <div class="mono" style="font-size:16px;font-weight:700;">$500,000 USD</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" onclick="openStreamModal('5W8f7m4X6lI', 'Tokyo Masters Invitational 2026', 'Valorant', 'Nowhere Pro (2) vs Team Liquid (1) • Haven')" class="nw-btn nw-btn-primary nw-btn-sm">
-          Watch Stream
-        </button>
-        <button type="button" onclick="openBracketModal('tokyo-masters', 'Tokyo Masters Invitational 2026', 'Valorant')" class="nw-btn nw-btn-sm">
-          View Bracket
-        </button>
-      </div>
-    </div>
-  </article>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+          <div>
+            <span class="mono" style="font-size:12px;color:var(--text-muted);"><%= t.game %> &middot; <%= t.region %></span>
+            <h2 class="nw-h2" style="margin-top:4px;"><%= t.title %></h2>
+          </div>
+          <span class="nw-badge <%= badgeCls %>"><% if (isLive) { %><span class="nw-dot"></span><% } %><%= t.status_label || t.status %></span>
+        </div>
 
-  <!-- 2. BGMI Pro Series -->
-  <article class="nw-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
+          <%= t.division || 'Official Circuit' %> &middot; <%= t.format || 'Double Elimination' %> &middot; <%= t.teams_registered || 0 %> teams registered.
+        </p>
+
+        <div class="nw-card-inset">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:4px;gap:8px;flex-wrap:wrap;">
+            <span><%= t.current_match || 'Schedule pending' %></span>
+            <span class="mono" style="color:<%= isLive ? 'var(--live)' : 'var(--text-muted)' %>;"><%= t.current_map || 'TBD' %></span>
+          </div>
+          <div class="mono" style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span>ID: <%= t.id %></span>
+            <span><%= Number(String(t.viewers || '0').replace(/,/g, '')) > 0 ? t.viewers + ' watching' : 'Offline' %></span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);gap:10px;flex-wrap:wrap;">
         <div>
-          <span class="mono" style="font-size:12px;color:var(--text-muted);">BGMI &middot; South Asia / Mumbai</span>
-          <h2 class="nw-h2" style="margin-top:4px;">BGMI Pro Series 2026</h2>
+          <div style="font-size:11px;color:var(--text-muted);">Prize Pool</div>
+          <div class="mono" style="font-size:16px;font-weight:700;"><%= prizeText %></div>
         </div>
-        <span class="nw-badge nw-badge-live"><span class="nw-dot"></span>Active Stage</span>
-      </div>
-
-      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
-        32 qualified Indian rosters cycling across Erangel, Miramar, and Sanhok point-table lobbies.
-      </p>
-
-      <div class="nw-card-inset">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:4px;">
-          <span>Lobby Group A — Match 4/6</span>
-          <span class="mono" style="color:var(--warning);">Erangel</span>
-        </div>
-        <div class="mono" style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
-          <span>Point System: 10pt WWCD</span>
-          <span>96,400 watching</span>
-        </div>
-      </div>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);gap:10px;flex-wrap:wrap;">
-      <div>
-        <div style="font-size:11px;color:var(--text-muted);">Prize Pool</div>
-        <div class="mono" style="font-size:16px;font-weight:700;">$250,000 USD</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" onclick="openStreamModal('jfKfPfyJRdk', 'BGMI Pro Series 2026', 'BGMI', 'Lobby Group A • Match 4 Erangel')" class="nw-btn nw-btn-primary nw-btn-sm">
-          Watch Stream
-        </button>
-        <button type="button" onclick="openBracketModal('bgmi-pro', 'BGMI Pro Series 2026', 'BGMI')" class="nw-btn nw-btn-sm">
-          View Standings
-        </button>
-      </div>
-    </div>
-  </article>
-
-  <!-- 3. Free Fire MAX World Series -->
-  <article class="nw-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
-        <div>
-          <span class="mono" style="font-size:12px;color:var(--text-muted);">Free Fire MAX &middot; APAC Open</span>
-          <h2 class="nw-h2" style="margin-top:4px;">Free Fire MAX World Series</h2>
-        </div>
-        <span class="nw-badge nw-badge-warn">Registration Open</span>
-      </div>
-
-      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
-        Open regional qualifiers feeding the top 12 mobile battle royale squads into Bangkok LAN finals.
-      </p>
-
-      <div class="nw-card-inset">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:4px;">
-          <span>APAC Qualifier Seeds</span>
-          <span class="mono" style="color:var(--info);">19/24 Slots</span>
-        </div>
-        <div class="mono" style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
-          <span>Format: Clash Squad + BR</span>
-          <span>Check-in: Dec 12</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <% if (streamId) { %>
+            <button
+              type="button"
+              onclick='openStreamModal(<%- JSON.stringify(streamId) %>, <%- JSON.stringify(t.title) %>, <%- JSON.stringify(t.game) %>, <%- JSON.stringify(t.current_match || "Highlight replay") %>, <%- JSON.stringify(streamMode) %>)'
+              class="nw-btn nw-btn-primary nw-btn-sm"
+            >
+              <%= streamMode === 'DEMO_HIGHLIGHT' ? 'Watch Highlight' : 'Watch Stream' %>
+            </button>
+          <% } else { %>
+            <a href="/register?game=<%= encodeURIComponent(t.game) %>&tournament=<%= encodeURIComponent(t.id) %>" class="nw-btn nw-btn-primary nw-btn-sm">
+              Register Squad
+            </a>
+          <% } %>
+          <button
+            type="button"
+            onclick='openBracketModal(<%- JSON.stringify(t.id) %>, <%- JSON.stringify(t.title) %>, <%- JSON.stringify(t.game) %>)'
+            class="nw-btn nw-btn-sm"
+          >
+            View Bracket
+          </button>
         </div>
       </div>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);gap:10px;flex-wrap:wrap;">
-      <div>
-        <div style="font-size:11px;color:var(--text-muted);">Prize Pool</div>
-        <div class="mono" style="font-size:16px;font-weight:700;">$150,000 USD</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="/register?game=Free%20Fire%20MAX&tournament=ff-world-series" class="nw-btn nw-btn-primary nw-btn-sm">Register Squad</a>
-        <button type="button" onclick="openBracketModal('ff-world', 'Free Fire MAX World Series', 'Free Fire MAX')" class="nw-btn nw-btn-sm">
-          View Bracket
-        </button>
-      </div>
-    </div>
-  </article>
-
-  <!-- 4. eFootball Mobile Championship -->
-  <article class="nw-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
-        <div>
-          <span class="mono" style="font-size:12px;color:var(--text-muted);">eFootball Mobile &middot; Global 1v1</span>
-          <h2 class="nw-h2" style="margin-top:4px;">eFootball Mobile Championship</h2>
-        </div>
-        <span class="nw-badge nw-badge-info">Scheduled</span>
-      </div>
-
-      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
-        Single-elimination 64-player Dream Team mobile championship with cross-region online qualifiers.
-      </p>
-
-      <div class="nw-card-inset">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:4px;">
-          <span>64-Player Knockouts</span>
-          <span class="mono" style="color:var(--text-secondary);">Bo3 Series</span>
-        </div>
-        <div class="mono" style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
-          <span>Platform: iOS & Android</span>
-          <span>Broadcast: YouTube</span>
-        </div>
-      </div>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);gap:10px;flex-wrap:wrap;">
-      <div>
-        <div style="font-size:11px;color:var(--text-muted);">Prize Pool</div>
-        <div class="mono" style="font-size:16px;font-weight:700;">$100,000 USD</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="/register?game=eFootball%20Mobile&tournament=efootball-league" class="nw-btn nw-btn-primary nw-btn-sm">Register Player</a>
-        <button type="button" onclick="openBracketModal('efootball', 'eFootball Mobile Championship', 'eFootball Mobile')" class="nw-btn nw-btn-sm">
-          View Bracket
-        </button>
-      </div>
-    </div>
-  </article>
+    </article>
+  <% }) %>
 </div>
 
 <!-- Official Circuit Sponsors (Clean Monochrome Rail) -->
@@ -198,8 +124,8 @@
   <div class="nw-modal-card">
     <div class="nw-modal-head">
       <div>
-        <div id="modal-stream-game" class="mono" style="font-size:11px;font-weight:600;color:var(--accent);">LIVE TOURNAMENT BROADCAST</div>
-        <h3 id="modal-stream-title" class="nw-h3" style="margin-top:2px;">Live Broadcast</h3>
+        <div id="modal-stream-game" class="mono" style="font-size:11px;font-weight:600;color:var(--accent);">DEMO HIGHLIGHT REEL</div>
+        <h3 id="modal-stream-title" class="nw-h3" style="margin-top:2px;">Broadcast Replay</h3>
       </div>
       <button type="button" class="nw-modal-close" onclick="closeStreamModal()" aria-label="Close stream">&times;</button>
     </div>
@@ -208,13 +134,13 @@
         id="modal-youtube-iframe"
         style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"
         src=""
-        title="Tournament Live Broadcast"
+        title="Tournament Broadcast"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowfullscreen
       ></iframe>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid var(--border);background:var(--bg-elevated);flex-wrap:wrap;gap:10px;">
-      <div id="modal-stream-match-info" class="mono" style="font-size:12px;color:var(--text-secondary);">Official Clean Feed</div>
+      <div id="modal-stream-match-info" class="mono" style="font-size:12px;color:var(--text-secondary);">Demo highlight embed</div>
       <div style="display:flex;gap:10px;align-items:center;">
         <a id="modal-youtube-direct-link" href="#" target="_blank" rel="noreferrer" class="nw-btn nw-btn-sm">Watch on YouTube</a>
         <button type="button" onclick="closeStreamModal()" class="nw-btn nw-btn-primary nw-btn-sm">Close</button>
@@ -223,7 +149,7 @@
   </div>
 </div>
 
-<!-- Single Deduplicated Tournament Bracket Modal -->
+<!-- Canonical Playoff Bracket Modal (Matches Hero & Shared Backend) -->
 <div id="bracket-modal" class="nw-modal-backdrop" onclick="handleBracketBackdropClick(event)">
   <div class="nw-modal-card" style="max-width:960px;max-height:90vh;display:flex;flex-direction:column;">
     <div class="nw-modal-head">
@@ -238,50 +164,52 @@
       <div style="display:grid;grid-template-columns:repeat(3,minmax(240px,1fr));gap:16px;min-width:740px;">
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div class="mono" style="font-size:12px;font-weight:600;color:var(--text-muted);padding-bottom:6px;border-bottom:1px solid var(--border);">Quarterfinals (Bo3)</div>
-          <div class="nw-card-inset">
-            <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--text-primary);"><span>Nowhere Pro</span><span class="mono" style="color:var(--live);">2</span></div>
-            <div style="display:flex;justify-content:space-between;color:var(--text-muted);margin-top:4px;"><span>Sentinels</span><span class="mono">1</span></div>
-          </div>
-          <div class="nw-card-inset">
-            <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--text-primary);"><span>Fnatic</span><span class="mono" style="color:var(--live);">2</span></div>
-            <div style="display:flex;justify-content:space-between;color:var(--text-muted);margin-top:4px;"><span>Paper Rex</span><span class="mono">0</span></div>
-          </div>
-          <div class="nw-card-inset">
-            <div style="display:flex;justify-content:space-between;color:var(--text-muted);"><span>Team Liquid</span><span class="mono">1</span></div>
-            <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--text-primary);margin-top:4px;"><span>DRX</span><span class="mono" style="color:var(--live);">2</span></div>
-          </div>
-          <div class="nw-card-inset">
-            <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--text-primary);"><span>LOUD</span><span class="mono" style="color:var(--live);">2</span></div>
-            <div style="display:flex;justify-content:space-between;color:var(--text-muted);margin-top:4px;"><span>EDward Gaming</span><span class="mono">1</span></div>
-          </div>
+          <% qf.forEach(function (m) { %>
+            <div class="nw-card-inset">
+              <div style="display:flex;justify-content:space-between;font-weight:<%= m.scoreA > m.scoreB ? '600' : '400' %>;color:<%= m.scoreA > m.scoreB ? 'var(--text-primary)' : 'var(--text-muted)' %>;">
+                <span><%= m.teamA %></span><span class="mono" style="<%= m.scoreA > m.scoreB ? 'color:var(--live);' : '' %>"><%= m.scoreA %></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-weight:<%= m.scoreB > m.scoreA ? '600' : '400' %>;color:<%= m.scoreB > m.scoreA ? 'var(--text-primary)' : 'var(--text-muted)' %>;margin-top:4px;">
+                <span><%= m.teamB %></span><span class="mono" style="<%= m.scoreB > m.scoreA ? 'color:var(--live);' : '' %>"><%= m.scoreB %></span>
+              </div>
+            </div>
+          <% }) %>
         </div>
 
         <div style="display:flex;flex-direction:column;justify-content:space-around;gap:10px;">
           <div class="mono" style="font-size:12px;font-weight:600;color:var(--text-muted);padding-bottom:6px;border-bottom:1px solid var(--border);">Semifinals (Bo3)</div>
-          <div class="nw-card-inset" style="border-color:var(--accent-border);">
-            <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--text-primary);"><span>Nowhere Pro</span><span class="mono" style="color:var(--live);">2</span></div>
-            <div style="display:flex;justify-content:space-between;color:var(--text-muted);margin-top:4px;"><span>Fnatic</span><span class="mono">1</span></div>
-          </div>
-          <div class="nw-card-inset">
-            <div style="display:flex;justify-content:space-between;color:var(--text-muted);"><span>DRX</span><span class="mono">1</span></div>
-            <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--text-primary);margin-top:4px;"><span>LOUD</span><span class="mono" style="color:var(--live);">2</span></div>
-          </div>
+          <% sf.forEach(function (m) { %>
+            <div class="nw-card-inset" style="border-color:var(--accent-border);">
+              <div style="display:flex;justify-content:space-between;font-weight:<%= m.scoreA > m.scoreB ? '600' : '400' %>;color:<%= m.scoreA > m.scoreB ? 'var(--text-primary)' : 'var(--text-muted)' %>;">
+                <span><%= m.teamA %></span><span class="mono" style="<%= m.scoreA > m.scoreB ? 'color:var(--live);' : '' %>"><%= m.scoreA %></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-weight:<%= m.scoreB > m.scoreA ? '600' : '400' %>;color:<%= m.scoreB > m.scoreA ? 'var(--text-primary)' : 'var(--text-muted)' %>;margin-top:4px;">
+                <span><%= m.teamB %></span><span class="mono" style="<%= m.scoreB > m.scoreA ? 'color:var(--live);' : '' %>"><%= m.scoreB %></span>
+              </div>
+            </div>
+          <% }) %>
         </div>
 
         <div style="display:flex;flex-direction:column;justify-content:center;gap:10px;">
           <div class="mono" style="font-size:12px;font-weight:600;color:var(--warning);padding-bottom:6px;border-bottom:1px solid var(--border);">Grand Final (Bo5)</div>
           <div class="nw-card-inset" style="border-color:var(--warning-border);">
-            <div style="font-size:11px;color:var(--warning);margin-bottom:8px;" class="mono">Championship Series</div>
-            <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--text-primary);"><span>Nowhere Pro</span><span class="mono" style="color:var(--live);">3</span></div>
-            <div style="display:flex;justify-content:space-between;color:var(--text-muted);margin-top:4px;"><span>LOUD</span><span class="mono">2</span></div>
-            <div class="mono" style="font-size:11px;color:var(--live);margin-top:10px;">Winner: Nowhere Pro</div>
+            <div style="font-size:11px;color:<%= finalMatch.status === 'LIVE' ? 'var(--live)' : 'var(--warning)' %>;margin-bottom:8px;" class="mono">
+              <%= finalMatch.status === 'LIVE' ? 'LIVE SERIES' : finalMatch.status %>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--text-primary);">
+              <span><%= finalMatch.teamA %></span><span class="mono" style="color:var(--live);"><%= finalMatch.scoreA %></span>
+            </div>
+            <div style="display:flex;justify-content:space-between;color:var(--text-secondary);margin-top:4px;">
+              <span><%= finalMatch.teamB %></span><span class="mono"><%= finalMatch.scoreB %></span>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:10px;"><%= finalMatch.note || 'Series in progress' %></div>
           </div>
         </div>
       </div>
     </div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid var(--border);background:var(--bg-elevated);">
-      <span class="mono" style="font-size:12px;color:var(--text-muted);">Official playoff progression tree</span>
+      <span class="mono" style="font-size:12px;color:var(--text-muted);">Synced with shared operations store</span>
       <button type="button" onclick="closeBracketModal()" class="nw-btn nw-btn-primary nw-btn-sm">Close Bracket</button>
     </div>
   </div>
@@ -309,7 +237,7 @@
     if (event.target && event.target.id === 'bracket-modal') closeBracketModal();
   }
 
-  function openStreamModal(videoId, title, game, matchInfo) {
+  function openStreamModal(videoId, title, game, matchInfo, streamMode) {
     const modal = document.getElementById('stream-modal');
     const iframe = document.getElementById('modal-youtube-iframe');
     const titleEl = document.getElementById('modal-stream-title');
@@ -318,9 +246,10 @@
     const directLink = document.getElementById('modal-youtube-direct-link');
     if (!modal || !iframe) return;
 
-    if (titleEl) titleEl.textContent = title || 'Live Broadcast';
-    if (gameEl) gameEl.textContent = (game ? game + ' · ' : '') + 'Nowhere Esports Live Broadcast';
-    if (matchEl && matchInfo) matchEl.textContent = matchInfo;
+    const modeLabel = streamMode === 'DEMO_HIGHLIGHT' ? 'DEMO HIGHLIGHT REEL' : 'LIVE BROADCAST';
+    if (titleEl) titleEl.textContent = title || 'Broadcast';
+    if (gameEl) gameEl.textContent = (game ? game + ' · ' : '') + modeLabel;
+    if (matchEl && matchInfo) matchEl.textContent = matchInfo + (streamMode === 'DEMO_HIGHLIGHT' ? ' (demo highlight embed)' : '');
     if (directLink) directLink.href = 'https://www.youtube.com/watch?v=' + videoId;
     iframe.src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0&modestbranding=1';
     modal.style.display = 'flex';

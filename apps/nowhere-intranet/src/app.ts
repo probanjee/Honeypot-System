@@ -8,7 +8,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { configureBodyParsers } from './middleware/bodyParser.js';
-import { createDetectionMiddleware } from './middleware/detectionMiddleware.js';
+import { createDetectionMiddleware, DetectionIngestConfig } from './middleware/detectionMiddleware.js';
 import { safeErrorHandler } from './middleware/errorHandler.js';
 import { webRouter } from './routes/web.js';
 import { apiRouter } from './routes/api.js';
@@ -25,6 +25,7 @@ export interface AppOptions {
   evidenceRepository: IEvidenceRepository;
   rulesPath?: string;
   maxBodySizeBytes?: number;
+  ingestConfig?: DetectionIngestConfig;
 }
 
 export function createApp(optionsOrRepo: AppOptions | IEvidenceRepository): express.Application {
@@ -75,7 +76,8 @@ export function createApp(optionsOrRepo: AppOptions | IEvidenceRepository): expr
   app.use(createDetectionMiddleware(
     signatureEngine,
     severityScorer,
-    options.evidenceRepository
+    options.evidenceRepository,
+    options.ingestConfig
   ));
 
   // 5. Mount Canary & Trap Routes (highest precedence for honeytokens)

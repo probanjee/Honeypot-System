@@ -3,9 +3,20 @@
 <div class="page-header">
   <div>
     <h1 class="page-title">Audit logs</h1>
-    <p class="page-subtitle">Operational trail of administrative actions, server cycles, and decoy trap captures</p>
+    <p class="page-subtitle">Persisted trail of administrative actions, server cycles, registrations, and ingested events</p>
   </div>
+  <% if (!isOperator) { %>
+    <div class="page-actions">
+      <a href="/login?next=/logs" class="btn btn-secondary">Sign in for actor &amp; IP details</a>
+    </div>
+  <% } %>
 </div>
+
+<% if (typeof redacted !== 'undefined' && redacted) { %>
+  <div class="card" style="padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: var(--text-secondary);">
+    Operator actors and source IP addresses are redacted in public read-only mode.
+  </div>
+<% } %>
 
 <div class="card card-flush">
   <div class="table-wrap">

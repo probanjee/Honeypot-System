@@ -5,7 +5,18 @@
     <h1 class="page-title">Personnel &amp; access</h1>
     <p class="page-subtitle">Executive staff, match referees, production directors, and hardware token bindings</p>
   </div>
+  <% if (!isOperator) { %>
+    <div class="page-actions">
+      <a href="/login?next=/personnel" class="btn btn-secondary">Sign in to view tokens</a>
+    </div>
+  <% } %>
 </div>
+
+<% if (typeof redacted !== 'undefined' && redacted) { %>
+  <div class="card" style="padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: var(--text-secondary);">
+    Badge IDs, hardware tokens, and clearance levels are redacted in public read-only mode.
+  </div>
+<% } %>
 
 <div class="card card-flush">
   <div class="table-wrap">

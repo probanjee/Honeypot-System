@@ -47,20 +47,53 @@ export const Header: React.FC<HeaderProps> = ({
 
   const dependencyConnection = (value?: string) => {
     if (!value || value.toLowerCase() === 'unknown') return 'CONNECTING';
-    return value.toLowerCase() === 'healthy' ? 'CONNECTED' : 'DISCONNECTED';
+    const normalized = value.toLowerCase();
+    if (normalized === 'unreachable') return 'UNREACHABLE';
+    return normalized === 'healthy' ? 'CONNECTED' : 'DISCONNECTED';
   };
   const restConnection = backendStatus === 'UNKNOWN'
     ? 'CONNECTING'
     : backendReachable
       ? 'CONNECTED'
       : 'DISCONNECTED';
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const intranetUrl =
+    (import.meta.env.VITE_INTRANET_URL || '').trim() ||
+    (import.meta.env.DEV || isLocalHost
+      ? 'http://localhost:3000/'
+      : 'https://owhere-esports-portal.vercel.app/');
+  const adminPortalUrl =
+    (import.meta.env.VITE_ADMIN_PORTAL_URL || '').trim() ||
+    (import.meta.env.DEV || isLocalHost
+      ? 'http://localhost:3001/'
+      : 'https://honeypot-system-rho.vercel.app/');
+  const isDemoMode = String(import.meta.env.VITE_DEMO_MODE || '').toLowerCase() === 'true';
 
   return (
     <header className="soc-header">
       <div className="soc-brand">
         <VigilanceLogo size={28} theme={theme} />
         <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <h1 className="soc-brand-title">VIGILANCE</h1>
+          {isDemoMode && (
+            <span
+              className="mono"
+              style={{
+                fontSize: '10px',
+                padding: '2px 6px',
+                borderRadius: 'var(--radius-xs)',
+                background: 'var(--bg-raised)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-muted)',
+              }}
+            >
+              Read-only demo
+            </span>
+          )}
+        </div>
           <p className="soc-brand-sub">Nowhere Esports threat telemetry</p>
         </div>
       </div>
@@ -116,13 +149,24 @@ export const Header: React.FC<HeaderProps> = ({
 
       <div className="soc-header-actions">
         <a
-          href="https://owhere-esports-portal.vercel.app/"
+          href={intranetUrl}
           target="_blank"
           rel="noreferrer"
           className="soc-btn"
-          title="Open NC Intranet decoy target"
+          title="Open Nowhere Esports Portal"
         >
           <span>NC Intranet</span>
+          <ExternalLink size={14} strokeWidth={1.5} color="var(--text-muted)" />
+        </a>
+
+        <a
+          href={adminPortalUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="soc-btn"
+          title="Open Admin Operations Console"
+        >
+          <span>Admin Ops</span>
           <ExternalLink size={14} strokeWidth={1.5} color="var(--text-muted)" />
         </a>
 

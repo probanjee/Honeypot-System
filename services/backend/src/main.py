@@ -13,6 +13,7 @@ import structlog
 
 from .config import settings
 from .core.logging import setup_logging
+from .database import init_db
 from .services.sse_broadcaster import broadcaster
 from .services.kafka_consumer import kafka_sse_consumer
 from .api.v1.router import api_v1_router
@@ -30,6 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         version=settings.service_version,
         cors_origins=settings.cors_origins
     )
+    await init_db()
     await broadcaster.start()
     await kafka_sse_consumer.start()
     try:
@@ -61,9 +63,9 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
-        expose_headers=["Content-Type", "Last-Event-ID"]
+        expose_headers=["Content-Type", "Last-Event-ID", "X-Vigilance-Event-Id"]
     )
 
     @app.get("/", tags=["Service"], summary="Service entry point")

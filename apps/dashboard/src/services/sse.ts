@@ -32,7 +32,7 @@ export class VigilanceSSEClient {
   private maxRingBufferSize = 500;
 
   constructor(customUrl?: string) {
-    this.url = customUrl || `${API_BASE_URL}${API_PREFIX}/attacks/stream`;
+    this.url = customUrl ?? (API_BASE_URL ? `${API_BASE_URL}${API_PREFIX}/attacks/stream` : '');
   }
 
   public getState(): StreamState {
@@ -79,6 +79,10 @@ export class VigilanceSSEClient {
     }
 
     this.isExplicitlyClosed = false;
+    if (!this.url) {
+      this.updateStatus('DISCONNECTED', 'Backend API URL is not configured (set VITE_API_BASE_URL).');
+      return;
+    }
     this.updateStatus('CONNECTING', null);
 
     try {

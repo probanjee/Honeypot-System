@@ -143,8 +143,8 @@ describe('Decoy Routes & Detection Middleware (Unit Tests)', () => {
       const records = mockRepo.getAllRecords();
       expect(records.length).toBe(1);
       const record = records[0];
-
       expect(record.event_id).toBeDefined();
+      expect(res.headers['x-vigilance-event-id']).toBe(record.event_id);
       expect(record.publish_status).toBe('PENDING');
       expect(record.detection.matched_signatures.some(s => s.category === 'SQL_INJECTION')).toBe(true);
       expect(record.detection.severity_score).toBe(35);

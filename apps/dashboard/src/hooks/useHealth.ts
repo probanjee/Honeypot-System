@@ -65,6 +65,11 @@ export function useHealth(pollIntervalMs: number = 30000) {
         ...prev,
         isBackendReachable: false,
         status: 'DOWN',
+        components: {
+          database: { status: 'unreachable', backend: prev.components.database?.backend || 'Database' },
+          kafka: { status: 'unreachable' },
+          event_broadcaster: { status: 'unreachable' },
+        },
         lastChecked: new Date(),
         error: msg,
       }));

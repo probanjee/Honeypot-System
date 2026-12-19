@@ -1,120 +1,50 @@
 
 import { Router, Request, Response } from 'express';
-import { MOCK_API_TOURNAMENTS } from './api.js';
+import { loadEnvConfig } from '../config/env.js';
+import {
+  FALLBACK_TOURNAMENTS,
+  FALLBACK_STAFF,
+  FALLBACK_SERVERS,
+  OPS_SESSION_COOKIE,
+  computeTournamentStats,
+  fetchSharedOps,
+  getOperatorUsername,
+  redactStaffList,
+  signOpsSession,
+  type CanonicalServerNode,
+  type CanonicalStaffMember,
+  type CanonicalTournament,
+} from '../services/opsClient.js';
 
 export const webRouter = Router();
 
-// Mock esports tournament data
-const MOCK_TOURNAMENTS = [
-  {
-    id: 'trn-val-2026-inv',
-    title: 'VALORANT Masters Tokyo: Champions Invitational',
-    game: 'VALORANT',
-    region: 'APAC / Global',
-    status: 'Live Now (Grand Finals)',
-    format: 'Double Elimination Bo3',
-    prize_pool: '$500,000 USD',
-  },
-  {
-    id: 'trn-bgmi-2026-bms',
-    title: 'BGMI Pro Series (BMS) 2026: Season 1 Finals',
-    game: 'BGMI',
-    region: 'India / South Asia',
-    status: 'Live Now (Match 4/6)',
-    format: 'Battle Royale 16 Squads',
-    prize_pool: '₹1,00,00,000 INR ($120,000)',
-  },
-  {
-    id: 'trn-ff-2026-ffws',
-    title: 'Free Fire World Series (FFWS) 2026: Spring Finals',
-    game: 'Free Fire',
-    region: 'Global / South Asia',
-    status: 'Live Now (Match 6/8)',
-    format: 'Survival Battle Royale Bo8',
-    prize_pool: '$500,000 USD (₹4.1 Cr)',
-  },
-  {
-    id: 'trn-efootball-2026-pro',
-    title: 'eFootball Championship Pro: Season Kickoff',
-    game: 'eFootball',
-    region: 'Global / Europe & Asia',
-    status: 'Live Now (Matchday 4)',
-    format: 'League Round Robin 24 Teams',
-    prize_pool: '$200,000 USD',
-  },
-  {
-    id: 'trn-cs2-2026-clash',
-    title: 'CS2 Premier Winter Major Cologne',
-    game: 'Counter-Strike 2',
-    region: 'Europe',
-    status: 'Live Now (Swiss Round 5)',
-    format: 'Swiss System 16 Teams',
-    prize_pool: '$1,000,000 USD',
-  },
-  {
-    id: 'trn-apex-2026-s1',
-    title: 'Apex Masters Spring Major 2026',
-    game: 'Apex Legends',
-    region: 'North America / EMEA',
-    status: 'In Progress (Match Point Finals)',
-    format: 'Battle Royale 60-Point Match Point',
-    prize_pool: '$250,000 USD',
-  },
-  {
-    id: 'trn-codm-2026-world',
-    title: 'Call of Duty: Warzone Global Gauntlet',
-    game: 'Call of Duty',
-    region: 'Global / Americas',
-    status: 'Upcoming (Today 20:00 UTC)',
-    format: 'Custom Lobby 32 Trios',
-    prize_pool: '$150,000 USD',
-  },
-  {
-    id: 'trn-lol-2026-inv',
-    title: 'League of Legends: Mid-Season Invitational',
-    game: 'League of Legends',
-    region: 'Global',
-    status: 'Registration Open',
-    format: 'Round Robin Playoff Bo5',
-    prize_pool: '$750,000 USD',
-  },
-];
+async function loadCanonicalTournaments(): Promise<{ tournaments: CanonicalTournament[]; liveBackend: boolean }> {
+  const remote = await fetchSharedOps<{ status: string; data: CanonicalTournament[] }>('/tournaments');
+  if (remote.ok && Array.isArray(remote.data?.data)) {
+    return { tournaments: remote.data.data, liveBackend: true };
+  }
+  return { tournaments: FALLBACK_TOURNAMENTS, liveBackend: false };
+}
 
-// Mock staff roster
-const MOCK_STAFF = [
-  {
-    id: 'stf-001',
-    name: 'Marcus Vance',
-    role: 'Head of Tournament Operations',
-    department: 'Broadcast & Esports',
-    email: 'm.vance@nowhere-esports.local',
-    clearance: 'Tier 3 (Lead Admin)',
-  },
-  {
-    id: 'stf-002',
-    name: 'Elena Rostova',
-    role: 'Chief Broadcast Engineer',
-    department: 'Production & AV',
-    email: 'e.rostova@nowhere-esports.local',
-    clearance: 'Tier 3 (Broadcast Root)',
-  },
-  {
-    id: 'stf-003',
-    name: 'Devon "Apex" Sterling',
-    role: 'Lead Observer & Referee',
-    department: 'Match Operations',
-    email: 'd.sterling@nowhere-esports.local',
-    clearance: 'Tier 2 (Observer)',
-  },
-  {
-    id: 'stf-004',
-    name: 'Sarah Chen',
-    role: 'Infrastructure & Anti-Cheat Specialist',
-    department: 'IT Security',
-    email: 's.chen@nowhere-esports.local',
-    clearance: 'Tier 4 (Security Core)',
-  },
-];
+async function loadCanonicalStaff(isOperator: boolean): Promise<{ staff: CanonicalStaffMember[]; liveBackend: boolean }> {
+  const remote = await fetchSharedOps<{ status: string; data: CanonicalStaffMember[] }>('/staff', {
+    asOperator: isOperator,
+  });
+  if (remote.ok && Array.isArray(remote.data?.data)) {
+    return { staff: remote.data.data, liveBackend: true };
+  }
+  return { staff: redactStaffList(FALLBACK_STAFF, isOperator), liveBackend: false };
+}
+
+async function loadCanonicalServers(isOperator: boolean): Promise<CanonicalServerNode[]> {
+  const remote = await fetchSharedOps<{ status: string; data: CanonicalServerNode[] }>('/servers', {
+    asOperator: isOperator,
+  });
+  if (remote.ok && Array.isArray(remote.data?.data)) {
+    return remote.data.data;
+  }
+  return FALLBACK_SERVERS;
+}
 
 // Mock pro team rosters
 const MOCK_ROSTERS = [
@@ -303,49 +233,68 @@ function getCurrentUser(req: Request): UserProfile | null {
   return null;
 }
 
-// User Session Middleware for all web pages
+// User Session & Cross-App Context Middleware for all web pages
 webRouter.use((req: Request, res: Response, next) => {
+  const env = loadEnvConfig();
+  const operatorUser = getOperatorUsername(req);
   res.locals.currentUser = getCurrentUser(req);
+  res.locals.operatorUser = operatorUser;
+  res.locals.isOperator = Boolean(operatorUser);
+  res.locals.adminPortalUrl = env.adminPortalUrl;
+  res.locals.socRadarUrl = env.socRadarUrl;
   next();
 });
 
 // Homepage
-webRouter.get('/', (_req: Request, res: Response) => {
+webRouter.get('/', async (_req: Request, res: Response) => {
+  const { tournaments, liveBackend } = await loadCanonicalTournaments();
+  const featured = tournaments.find((t) => t.id === 'trn-val-2026-inv') || tournaments[0];
   res.render('pages/index', {
-    tournaments: MOCK_TOURNAMENTS,
+    tournaments,
+    featured,
+    stats: computeTournamentStats(tournaments),
+    liveBackend,
   });
 });
 
 // Tournament Listings
-webRouter.get('/tournaments', (req: Request, res: Response) => {
-  const searchQuery = (req.query.search as string || '').toLowerCase().trim();
-  const gameFilter = (req.query.game as string || '').toLowerCase().trim();
-  const statusFilter = (req.query.status as string || '').toUpperCase().trim();
+webRouter.get('/tournaments', async (req: Request, res: Response) => {
+  const searchQuery = ((req.query.search as string) || '').toLowerCase().trim();
+  const gameFilter = ((req.query.game as string) || '').toLowerCase().trim();
+  const statusFilter = ((req.query.status as string) || '').toUpperCase().trim();
 
-  let filtered = MOCK_API_TOURNAMENTS;
+  const { tournaments: allTournaments, liveBackend } = await loadCanonicalTournaments();
+  let filtered = allTournaments;
 
   if (gameFilter && gameFilter !== 'all') {
     filtered = filtered.filter(
-      (t: any) => t.game_slug.toLowerCase() === gameFilter || t.game.toLowerCase().includes(gameFilter)
+      (t) =>
+        t.game_slug.toLowerCase() === gameFilter ||
+        t.game.toLowerCase().includes(gameFilter)
     );
   }
 
   if (statusFilter && statusFilter !== 'ALL') {
+    const normalized = statusFilter === 'LIVE_NOW' || statusFilter === 'ACTIVE' ? 'LIVE' : statusFilter;
     filtered = filtered.filter(
-      (t: any) => t.status === statusFilter || t.status_label.toUpperCase().includes(statusFilter)
+      (t) => t.status === normalized || t.status_label.toUpperCase().includes(normalized)
     );
   }
 
   if (searchQuery) {
     filtered = filtered.filter(
-      (t: any) => t.title.toLowerCase().includes(searchQuery) ||
+      (t) =>
+        t.title.toLowerCase().includes(searchQuery) ||
         t.game.toLowerCase().includes(searchQuery) ||
         t.region.toLowerCase().includes(searchQuery)
     );
   }
 
+  const featured = allTournaments.find((t) => t.id === 'trn-val-2026-inv') || allTournaments[0];
   res.render('pages/tournaments', {
     tournaments: filtered,
+    featuredBracket: featured?.bracket_state || {},
+    liveBackend,
     selectedGame: gameFilter || 'all',
     selectedStatus: statusFilter || 'ALL',
     searchQuery: req.query.search || '',
@@ -359,31 +308,84 @@ webRouter.get('/rosters', (_req: Request, res: Response) => {
   });
 });
 
-// Staff Directory
-webRouter.get('/staff/directory', (_req: Request, res: Response) => {
+// Staff Directory (Redacted unless operator session active)
+webRouter.get('/staff/directory', async (_req: Request, res: Response) => {
+  const isOperator = Boolean(res.locals.isOperator);
+  const { staff, liveBackend } = await loadCanonicalStaff(isOperator);
   res.render('pages/staff-directory', {
-    staff: MOCK_STAFF,
+    staff,
+    liveBackend,
+    isOperator,
   });
 });
 
-// Operations & Tournament Command Center (Control Webpage)
-webRouter.get('/control', (_req: Request, res: Response) => {
-  res.render('pages/control', {
-    tournaments: MOCK_TOURNAMENTS,
-    staff: MOCK_STAFF,
+// Real Operator Login (distinct from /admin/login honeypot trap)
+webRouter.get('/ops/login', (req: Request, res: Response) => {
+  res.render('pages/ops-login', {
+    error: null,
+    nextUrl: typeof req.query.next === 'string' && req.query.next.startsWith('/') ? req.query.next : '/control',
   });
+});
+
+webRouter.post('/ops/login', (req: Request, res: Response) => {
+  const env = loadEnvConfig();
+  const username = String(req.body.username || '').trim();
+  const password = String(req.body.password || '');
+  const nextUrl = typeof req.body.next === 'string' && req.body.next.startsWith('/') ? req.body.next : '/control';
+
+  if (username === env.operatorUser && password === env.operatorPassword) {
+    const token = signOpsSession(username);
+    res.setHeader(
+      'Set-Cookie',
+      `${OPS_SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800`
+    );
+    res.redirect(nextUrl);
+    return;
+  }
+
+  res.status(401).render('pages/ops-login', {
+    error: 'Invalid operator credentials.',
+    nextUrl,
+  });
+});
+
+webRouter.post('/ops/logout', (_req: Request, res: Response) => {
+  res.setHeader('Set-Cookie', `${OPS_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  res.redirect('/control');
+});
+
+async function renderControlCenter(_req: Request, res: Response) {
+  const isOperator = Boolean(res.locals.isOperator);
+  const [{ tournaments, liveBackend }, { staff }, servers] = await Promise.all([
+    loadCanonicalTournaments(),
+    loadCanonicalStaff(isOperator),
+    loadCanonicalServers(isOperator),
+  ]);
+  res.render('pages/control', {
+    tournaments,
+    staff,
+    servers,
+    stats: computeTournamentStats(tournaments),
+    liveBackend,
+    isOperator,
+    operatorUser: res.locals.operatorUser,
+    socRadarUrl: res.locals.socRadarUrl,
+    adminPortalUrl: res.locals.adminPortalUrl,
+  });
+}
+
+// Operations & Tournament Command Center (read-only Demo Mode when anonymous, interactive when signed in)
+webRouter.get('/control', (req: Request, res: Response) => {
+  void renderControlCenter(req, res);
 });
 
 // Alias for control
-webRouter.get('/admin/control', (_req: Request, res: Response) => {
-  res.render('pages/control', {
-    tournaments: MOCK_TOURNAMENTS,
-    staff: MOCK_STAFF,
-  });
+webRouter.get('/admin/control', (req: Request, res: Response) => {
+  void renderControlCenter(req, res);
 });
 
 // Staff Dashboard (Decoy Restricted Portal)
-webRouter.get('/staff/dashboard', (req: Request, res: Response) => {
+webRouter.get('/staff/dashboard', (_req: Request, res: Response) => {
   // Always restrict access - this is a decoy portal requiring authentication
   res.status(403).render('errors/403', {
     title: 'Staff Portal Access Denied',
@@ -392,8 +394,9 @@ webRouter.get('/staff/dashboard', (req: Request, res: Response) => {
 });
 
 // Player & Tournament Registration - GET
-webRouter.get('/register', (_req: Request, res: Response) => {
-  res.render('pages/register', { error: null });
+webRouter.get('/register', async (_req: Request, res: Response) => {
+  const { tournaments } = await loadCanonicalTournaments();
+  res.render('pages/register', { error: null, success: null, tournaments });
 });
 
 // Alias for register
@@ -402,8 +405,52 @@ webRouter.get('/join', (_req: Request, res: Response) => {
 });
 
 // Player & Tournament Registration - POST
-webRouter.post('/register', (_req: Request, res: Response) => {
-  res.render('pages/register', { error: null });
+webRouter.post('/register', async (req: Request, res: Response) => {
+  const { tournaments } = await loadCanonicalTournaments();
+  const tournamentId = String(req.body.tournament || '').trim();
+  const game = String(req.body.game || '').trim();
+  const teamName = String(req.body.teamName || '').trim();
+  const region = String(req.body.region || '').trim();
+  const captainTag = String(req.body.captainTag || '').trim();
+  const contactEmail = String(req.body.contactEmail || '').trim();
+  const rosterList = String(req.body.rosterList || '').trim();
+
+  if (!tournamentId || !teamName || !captainTag || !contactEmail) {
+    res.status(400).render('pages/register', {
+      error: 'Please fill in all required squad registration fields.',
+      success: null,
+      tournaments,
+    });
+    return;
+  }
+
+  const remote = await fetchSharedOps<{ status: string; registration_id?: string }>('/registrations', {
+    method: 'POST',
+    body: {
+      tournament_id: tournamentId,
+      game: game || 'VALORANT',
+      team_name: teamName,
+      region: region || 'Global',
+      captain_tag: captainTag,
+      contact_email: contactEmail,
+      roster_list: rosterList,
+    },
+  });
+
+  if (remote.ok) {
+    res.render('pages/register', {
+      error: null,
+      success: `Squad '${teamName}' registered (Ref: ${remote.data?.registration_id?.slice(0, 8) || 'confirmed'}). Roster count updated across all portals.`,
+      tournaments,
+    });
+    return;
+  }
+
+  res.render('pages/register', {
+    error: 'Shared backend is temporarily unreachable; registration could not be persisted. Please retry shortly.',
+    success: null,
+    tournaments,
+  });
 });
 
 function handleAuthLogin(req: Request, res: Response) {
@@ -766,16 +813,17 @@ webRouter.get('/logout', (_req: Request, res: Response) => {
 });
 
 // User Portal & Fan Lounge - GET
-webRouter.get(['/portal', '/fan-lounge', '/profile'], (req: Request, res: Response) => {
+webRouter.get(['/portal', '/fan-lounge', '/profile'], async (req: Request, res: Response) => {
   const user = getCurrentUser(req) || {
     ...DEFAULT_FAN_USER,
     gamertag: 'Guest Contender',
     isGuest: true,
   };
+  const { tournaments } = await loadCanonicalTournaments();
 
   res.render('pages/portal', {
     user,
-    tournaments: MOCK_API_TOURNAMENTS,
+    tournaments,
     welcome: req.query.welcome === '1',
   });
 });

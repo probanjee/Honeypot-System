@@ -1,0 +1,39 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width:420px;margin:32px auto;">
+  <div class="nw-card" style="padding:26px;">
+    <div style="margin-bottom:18px;">
+      <span class="nw-badge nw-badge-info" style="margin-bottom:8px;">Operator Authentication</span>
+      <h1 class="nw-h2" style="font-size:20px;">Command Center Sign In</h1>
+      <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+        Sign in to unlock tournament controls, unredacted staff details, and live probe dispatch.
+      </p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="nw-alert nw-alert-error"><%= error %></div>
+    <% } %>
+
+    <form action="/ops/login" method="POST" style="display:flex;flex-direction:column;gap:14px;">
+      <input type="hidden" name="next" value="<%= typeof nextUrl !== 'undefined' ? nextUrl : '/control' %>" />
+      <div class="nw-field">
+        <label class="nw-label" for="ops-username">Operator username</label>
+        <input type="text" id="ops-username" name="username" class="nw-input" placeholder="admin" required />
+      </div>
+
+      <div class="nw-field">
+        <label class="nw-label" for="ops-password">Operator passphrase</label>
+        <input type="password" id="ops-password" name="password" class="nw-input" placeholder="Enter operator password" required />
+      </div>
+
+      <button type="submit" class="nw-btn nw-btn-primary" style="width:100%;">Sign In to Command Center</button>
+    </form>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
+      <a href="/control" style="color:var(--text-secondary);text-decoration:none;">&larr; Read-only view</a>
+      <a href="/" style="color:var(--text-secondary);text-decoration:none;">Intranet Home</a>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

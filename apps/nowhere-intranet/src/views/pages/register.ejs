@@ -1,10 +1,15 @@
 <%- include('../layouts/header') %>
 
+<%
+  const list = (typeof tournaments !== 'undefined' && Array.isArray(tournaments)) ? tournaments : [];
+  const games = Array.from(new Set(list.map(function (t) { return t.game; })));
+%>
+
 <div style="max-width:680px;margin:0 auto;">
   <div class="nw-page-header">
     <h1 class="nw-page-title">Team tournament registration</h1>
     <p class="nw-page-sub">
-      Submit an official squad roster for upcoming regional qualifiers across Valorant, BGMI, Free Fire MAX, or eFootball Mobile.
+      Submit an official squad roster for active and upcoming tournaments synced with the Nowhere Esports operations store.
     </p>
   </div>
 
@@ -21,19 +26,15 @@
         <div class="nw-field">
           <label for="reg-game" class="nw-label">Game division</label>
           <select id="reg-game" name="game" class="nw-select" onchange="updateTournamentOptions()" required>
-            <option value="Valorant">Valorant</option>
-            <option value="BGMI">BGMI (Battlegrounds Mobile India)</option>
-            <option value="Free Fire MAX">Free Fire MAX</option>
-            <option value="eFootball Mobile">eFootball Mobile</option>
+            <% games.forEach(function (g) { %>
+              <option value="<%= g %>"><%= g %></option>
+            <% }) %>
           </select>
         </div>
 
         <div class="nw-field">
           <label for="reg-tournament" class="nw-label">Tournament bracket</label>
-          <select id="reg-tournament" name="tournament" class="nw-select" required>
-            <option value="tokyo-masters">Valorant Tokyo Masters ($500,000)</option>
-            <option value="vct-challengers">VCT Pacific Open Qualifier ($50,000)</option>
-          </select>
+          <select id="reg-tournament" name="tournament" class="nw-select" required></select>
         </div>
       </div>
 
@@ -63,7 +64,7 @@
 
         <div class="nw-field">
           <label for="contactEmail" class="nw-label">Captain email address</label>
-          <input type="email" id="contactEmail" name="contactEmail" class="nw-input" placeholder="captain@team.gg" required />
+          <input type="email" id="contactEmail" name="contactEmail" class="nw-input" placeholder="example@yourmail.com" required />
         </div>
       </div>
 
@@ -81,36 +82,31 @@
 </div>
 
 <script>
-  const tournamentByGame = {
-    'Valorant': [
-      { id: 'tokyo-masters', label: 'Valorant Tokyo Masters ($500,000)' },
-      { id: 'vct-challengers', label: 'VCT Pacific Open Qualifier ($50,000)' }
-    ],
-    'BGMI': [
-      { id: 'bgmi-pro-series', label: 'BGMI Pro Series 2026 ($250,000)' },
-      { id: 'bgmi-rising', label: 'BGMI India Rising Cup ($50,000)' }
-    ],
-    'Free Fire MAX': [
-      { id: 'ff-world-series', label: 'Free Fire MAX World Series ($150,000)' },
-      { id: 'ff-apac-open', label: 'Free Fire APAC Open ($40,000)' }
-    ],
-    'eFootball Mobile': [
-      { id: 'efootball-league', label: 'eFootball Mobile Championship ($100,000)' },
-      { id: 'efootball-cups', label: 'Weekly Open 1v1 Bracket ($15,000)' }
-    ]
-  };
+  const canonicalTournaments = <%- JSON.stringify(list.map(function (t) {
+    return {
+      id: t.id,
+      game: t.game,
+      title: t.title,
+      prize: t.prize_formatted || t.prize_pool || ('$' + Number(t.prize_usd || 0).toLocaleString()),
+      status: t.status
+    };
+  })) %>;
 
-  function updateTournamentOptions() {
+  function updateTournamentOptions(selectedId) {
     const gameSelect = document.getElementById('reg-game');
     const tourneySelect = document.getElementById('reg-tournament');
     if (!gameSelect || !tourneySelect) return;
 
-    const options = tournamentByGame[gameSelect.value] || tournamentByGame['Valorant'];
+    const matches = canonicalTournaments.filter(function (t) {
+      return t.game.toLowerCase() === gameSelect.value.toLowerCase();
+    });
+    const list = matches.length ? matches : canonicalTournaments;
     tourneySelect.innerHTML = '';
-    options.forEach(function (t) {
+    list.forEach(function (t) {
       const opt = document.createElement('option');
       opt.value = t.id;
-      opt.textContent = t.label;
+      opt.textContent = t.title + ' (' + t.prize + ' · ' + t.status + ')';
+      if (selectedId && t.id === selectedId) opt.selected = true;
       tourneySelect.appendChild(opt);
     });
   }
@@ -126,24 +122,12 @@
         for (let i = 0; i < gameSelect.options.length; i++) {
           if (gameSelect.options[i].value.toLowerCase().indexOf(gameParam.toLowerCase()) !== -1) {
             gameSelect.selectedIndex = i;
-            updateTournamentOptions();
             break;
           }
         }
       }
     }
-
-    if (tourneyParam) {
-      const tourneySelect = document.getElementById('reg-tournament');
-      if (tourneySelect) {
-        for (let i = 0; i < tourneySelect.options.length; i++) {
-          if (tourneySelect.options[i].value.toLowerCase() === tourneyParam.toLowerCase()) {
-            tourneySelect.selectedIndex = i;
-            break;
-          }
-        }
-      }
-    }
+    updateTournamentOptions(tourneyParam || undefined);
   });
 </script>
 

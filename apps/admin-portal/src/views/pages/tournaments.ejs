@@ -7,12 +7,22 @@
   </div>
 
   <div class="page-actions">
-    <button type="button" onclick="openAddModal()" class="btn btn-primary">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-      <span>Register tournament</span>
-    </button>
+    <% if (isOperator) { %>
+      <button type="button" onclick="openAddModal()" class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <span>Register tournament</span>
+      </button>
+    <% } else { %>
+      <a href="/login?next=/tournaments" class="btn btn-primary">Sign in to manage</a>
+    <% } %>
   </div>
 </div>
+
+<% if (typeof backendError !== 'undefined' && backendError) { %>
+  <div class="toast toast--visible toast--error" style="position: static; margin-bottom: 16px;">
+    <span>Shared backend unreachable: <%= backendError %></span>
+  </div>
+<% } %>
 
 <!-- Modal for New Tournament -->
 <div id="addModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
@@ -95,12 +105,20 @@
               </span>
             </td>
             <td class="text-right nowrap">
-              <div style="display: inline-flex; gap: 8px;">
-                <button type="button" onclick="toggleTournamentStatus('<%= t.id %>')" class="btn btn-secondary btn-sm">
-                  Toggle status
-                </button>
+              <div style="display: inline-flex; gap: 8px; align-items: center;">
+                <select
+                  class="input-control"
+                  style="height: 30px; padding: 0 8px; font-size: 12px; width: auto;"
+                  onchange="setTournamentStatus('<%= t.id %>', this.value)"
+                  <%= !isOperator ? 'disabled title="Sign in required"' : '' %>
+                  aria-label="Set status for <%= t.title %>"
+                >
+                  <% ['UPCOMING', 'REGISTRATION', 'LIVE', 'PAUSED', 'COMPLETED'].forEach(function(st) { %>
+                    <option value="<%= st %>" <%= t.status === st ? 'selected' : '' %>><%= st %></option>
+                  <% }); %>
+                </select>
                 <form action="/tournaments/<%= t.id %>/delete" method="POST" onsubmit="return confirm('Archive tournament <%= t.title %>?');" style="display: inline;">
-                  <button type="submit" class="btn btn-danger-ghost btn-sm">
+                  <button type="submit" class="btn btn-danger-ghost btn-sm" <%= !isOperator ? 'disabled title="Sign in required"' : '' %>>
                     Archive
                   </button>
                 </form>
@@ -120,17 +138,24 @@
   function closeAddModal() {
     document.getElementById('addModal').classList.remove('open');
   }
-  async function toggleTournamentStatus(id) {
+  async function setTournamentStatus(id, status) {
     try {
-      const res = await fetch(`/api/tournaments/${id}/toggle`, { method: 'POST' });
+      const res = await fetch(`/api/tournaments/${encodeURIComponent(id)}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
       const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || data.error || `HTTP ${res.status}`);
       const badge = document.getElementById(`badge-${id}`);
       if (badge && data.newStatus) {
         const isLive = data.newStatus === 'LIVE';
-        badge.className = `status-tag ${isLive ? 'status-tag--live' : 'status-tag--warn'}`;
-        badge.innerHTML = `<span class="status-dot ${isLive ? 'status-dot--live' : 'status-dot--warn'}" aria-hidden="true"></span><span>${data.newStatus}</span>`;
+        const isInfo = data.newStatus === 'UPCOMING';
+        badge.className = `status-tag ${isLive ? 'status-tag--live' : (isInfo ? 'status-tag--info' : 'status-tag--warn')}`;
+        badge.innerHTML = `<span class="status-dot ${isLive ? 'status-dot--live' : (isInfo ? 'status-dot--info' : 'status-dot--warn')}" aria-hidden="true"></span><span>${data.newStatus}</span>`;
       }
     } catch (err) {
+      alert(`Failed to update status: ${err.message}`);
       location.reload();
     }
   }

@@ -47,8 +47,10 @@
           <div class="nw-footer-links">
             <a href="/login">Fan Passport Login</a>
             <a href="/portal">Fan Portal</a>
-            <a href="/admin/login">Administrative Console</a>
             <a href="/control">Command Center</a>
+            <a href="/ops/login">Operator Sign In</a>
+            <a href="<%= typeof adminPortalUrl !== 'undefined' ? adminPortalUrl : 'https://honeypot-system-rho.vercel.app/' %>" target="_blank" rel="noreferrer">Admin Ops Portal</a>
+            <a href="<%= typeof socRadarUrl !== 'undefined' ? socRadarUrl : 'https://vigilance-soc-radar.vercel.app/' %>" target="_blank" rel="noreferrer">SOC Threat Radar</a>
           </div>
         </div>
       </div>

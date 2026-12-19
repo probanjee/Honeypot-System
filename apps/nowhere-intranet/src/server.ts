@@ -8,6 +8,8 @@ import { createApp } from './app.js';
 import { IEvidenceRepository } from './repository/evidenceRepository.interface.js';
 import { MockEvidenceRepository } from './repository/mockEvidenceRepository.js';
 import { MongoEvidenceRepository } from './repository/mongoEvidenceRepository.js';
+import { KafkaProducer } from './kafka/kafkaProducer.js';
+import { OutboxPublisher } from './kafka/outboxPublisher.js';
 
 async function bootstrap() {
   const env = loadEnvConfig();
@@ -19,6 +21,8 @@ async function bootstrap() {
 
   let evidenceRepo: IEvidenceRepository;
   let closeStore: (() => Promise<void>) | null = null;
+  let outboxPublisher: OutboxPublisher | null = null;
+  let kafkaProducer: KafkaProducer | null = null;
   if (process.env.USE_MOCK_EVIDENCE === 'true') {
     console.log('[INIT] USE_MOCK_EVIDENCE=true -> Using explicit MockEvidenceRepository');
     evidenceRepo = new MockEvidenceRepository();
@@ -43,14 +47,36 @@ async function bootstrap() {
     }
   }
 
+  if (env.kafkaBrokers.length > 0 && process.env.USE_MOCK_EVIDENCE !== 'true') {
+    try {
+      kafkaProducer = new KafkaProducer({ brokers: env.kafkaBrokers });
+      await kafkaProducer.connect();
+      outboxPublisher = new OutboxPublisher(evidenceRepo, kafkaProducer);
+      outboxPublisher.start();
+      console.log(`[INIT] Kafka OutboxPublisher active (brokers: ${env.kafkaBrokers.join(',')})`);
+    } catch (err) {
+      console.warn(`[INIT] Kafka unavailable, relying on HTTP ingest bridge: ${(err as Error).message}`);
+      kafkaProducer = null;
+      outboxPublisher = null;
+    }
+  }
+
   const app = createApp({
     evidenceRepository: evidenceRepo,
     rulesPath: env.rulesPath,
     maxBodySizeBytes: env.maxBodySizeBytes,
+    ingestConfig: env.backendApiUrl
+      ? {
+          ingestUrl: env.backendApiUrl,
+          sensorSecret: env.sensorIngestSecret,
+          sensorId: env.sensorId,
+        }
+      : undefined,
   });
 
   const server = app.listen(env.port, () => {
     console.log(`[READY] Nowhere Esports Intranet active on http://127.0.0.1:${env.port}`);
+    console.log(`[READY] Backend ingest bridge: ${env.backendApiUrl || 'disabled'}`);
     console.log('[READY] Decoy pages: http://127.0.0.1:' + env.port + '/');
     console.log('[READY] Tournament API: http://127.0.0.1:' + env.port + '/api/v1/tournaments');
     console.log('[READY] Canary Traps: http://127.0.0.1:' + env.port + '/.env, /admin');
@@ -61,6 +87,12 @@ async function bootstrap() {
   const shutdown = async (signal: string) => {
     console.log(`\n[SHUTDOWN] Received ${signal}. Closing HTTP listener and store connections...`);
     server.close(async () => {
+      if (outboxPublisher) {
+        await outboxPublisher.stop();
+      }
+      if (kafkaProducer) {
+        await kafkaProducer.disconnect();
+      }
       if (closeStore) {
         await closeStore();
       }

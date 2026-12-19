@@ -503,6 +503,13 @@ a {
   border-color: var(--border-strong);
 }
 
+.nw-btn:disabled,
+.nw-select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .nw-btn-sm {
   height: 30px;
   padding: 0 10px;

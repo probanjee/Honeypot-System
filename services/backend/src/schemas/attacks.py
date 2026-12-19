@@ -39,6 +39,9 @@ class AttackListItemResponse(BaseModel):
     geo_latitude: Optional[float] = None
     geo_longitude: Optional[float] = None
     geoip_status: str
+    sensor_id: str = "nowhere-intranet"
+    source_origin: str = "intranet-web"
+    pipeline_mode: str = "kafka"
 
     @field_validator("geo_latitude", "geo_longitude", mode="before")
     @classmethod

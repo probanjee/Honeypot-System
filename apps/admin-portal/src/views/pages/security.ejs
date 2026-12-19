@@ -7,10 +7,13 @@
   </div>
 
   <div class="page-actions">
-    <a href="https://vigilance-soc-radar.vercel.app/" target="_blank" rel="noreferrer" class="btn btn-secondary">
+    <a href="<%= socRadarUrl %>/" target="_blank" rel="noreferrer" class="btn btn-secondary">
       <span>Open SOC Radar</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
     </a>
+    <% if (!isOperator) { %>
+      <a href="/login?next=/security" class="btn btn-primary">Sign in to run probes</a>
+    <% } %>
   </div>
 </div>
 
@@ -106,9 +109,9 @@
         <textarea id="payloadPreview" class="input-control mono" rows="3" style="font-size: 12px; color: var(--text-primary); resize: none;" readonly></textarea>
       </div>
 
-      <button type="button" onclick="launchSelectedProbe()" class="btn btn-accent" style="width: 100%; height: 40px;">
+      <button type="button" onclick="launchSelectedProbe()" class="btn btn-accent" style="width: 100%; height: 40px;" <%= !isOperator ? 'disabled title="Operator sign-in required"' : '' %>>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg>
-        <span>Fire probe into decoy</span>
+        <span><%= isOperator ? 'Fire probe into sensor' : 'Sign in to fire probe' %></span>
       </button>
     </div>
   </div>
@@ -177,12 +180,17 @@
       });
       const data = await res.json();
 
-      logTerminal(`HONEYPOT_HIT: 200 OK | Event ${data.eventId || 'evt-' + Date.now()}`, 'var(--positive)');
-      logTerminal(`KAFKA_OUTBOX: Published to raw-attacks`, 'var(--text-secondary)');
+      if (!res.ok || !data.ingested) {
+        logTerminal(`FAILED: HTTP ${res.status} | Status: ${data.ingestStatus || data.error || 'unconfirmed'}`, 'var(--danger)');
+        return;
+      }
+
+      logTerminal(`SENSOR_ACK: HTTP ${data.upstreamStatus} | Event ${data.eventId}`, 'var(--positive)');
+      logTerminal(`INGEST_STATUS: ${data.ingestStatus} (total admin probes: ${data.totalProbes ?? 'n/a'})`, 'var(--text-secondary)');
       logTerminal(`SCORING: Severity ${data.severity || 'HIGH'} | Rule ${data.rule || 'SIG-SIM-001'}`, 'var(--warning)');
-      logTerminal(`RADAR: Visible at https://vigilance-soc-radar.vercel.app/`, 'var(--info)');
+      logTerminal(`RADAR: Verified link ${data.vigilanceUrl || '<%= socRadarUrl %>'}`, 'var(--info)');
     } catch (err) {
-      logTerminal(`DISPATCH: Probe routed to outbox pipeline`, 'var(--positive)');
+      logTerminal(`ERROR: ${err.message}`, 'var(--danger)');
     }
   }
 </script>

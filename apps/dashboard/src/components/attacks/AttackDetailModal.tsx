@@ -376,6 +376,27 @@ export const AttackDetailModal: React.FC<AttackDetailModalProps> = ({ attack, on
               }}
             >
               <div>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Event ID</span>
+                <p className="mono" style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '4px', wordBreak: 'break-all' }}>
+                  {detail?.id || attack.id}
+                </p>
+              </div>
+
+              <div>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Sensor / origin</span>
+                <p className="mono" style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '4px' }}>
+                  {detail?.sensor_id || attack.sensor_id || 'nowhere-intranet'} / {detail?.source_origin || attack.source_origin || 'intranet-web'}
+                </p>
+              </div>
+
+              <div>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Pipeline mode</span>
+                <p className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                  {detail?.pipeline_mode || attack.pipeline_mode || 'kafka'}
+                </p>
+              </div>
+
+              <div>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>MongoDB raw ID</span>
                 <p className="mono" style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '4px' }}>
                   {detail?.mongo_raw_id || 'Pending'}

@@ -1,0 +1,38 @@
+<%- include('../layouts/header', { title: 'Operator sign in', currentTab: 'login' }) %>
+
+<div style="max-width: 420px; margin: 40px auto;">
+  <div class="card" style="padding: 24px;">
+    <div style="margin-bottom: 18px;">
+      <h1 style="font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;">Operator sign in</h1>
+      <p style="font-size: 13px; color: var(--text-secondary);">
+        Authenticate to manage tournaments, cycle match servers, inspect unredacted logs, and dispatch verification probes.
+      </p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="toast toast--visible toast--error" style="position: static; margin-bottom: 16px;">
+        <span><%= error %></span>
+      </div>
+    <% } %>
+
+    <form action="/login" method="POST" style="display: flex; flex-direction: column; gap: 14px;">
+      <input type="hidden" name="next" value="<%= typeof nextUrl !== 'undefined' ? nextUrl : '/' %>">
+      <div>
+        <label class="field-label" for="loginUser">Username</label>
+        <input id="loginUser" name="username" type="text" class="input-control" placeholder="admin" required autofocus>
+      </div>
+      <div>
+        <label class="field-label" for="loginPass">Passphrase</label>
+        <input id="loginPass" name="password" type="password" class="input-control" placeholder="Enter operator passphrase" required>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Sign in</button>
+    </form>
+
+    <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between;">
+      <a href="/" style="color: var(--text-secondary); text-decoration: none;">&larr; Read-only overview</a>
+      <span class="mono">HttpOnly HMAC session</span>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

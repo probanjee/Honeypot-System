@@ -255,15 +255,15 @@
     <div class="nw-hero-metrics">
       <div>
         <div style="font-size:12px;color:var(--text-muted);">Active Prize Pool</div>
-        <div class="mono" style="font-size:20px;font-weight:700;color:var(--text-primary);">$1,850,000</div>
+        <div class="mono" style="font-size:20px;font-weight:700;color:var(--text-primary);">$<%= Number(typeof stats !== 'undefined' ? stats.totalPrizeUsd : 3020000).toLocaleString('en-US') %></div>
       </div>
       <div>
-        <div style="font-size:12px;color:var(--text-muted);">Supported Titles</div>
-        <div class="mono" style="font-size:20px;font-weight:700;color:var(--text-primary);">4 Divisions</div>
+        <div style="font-size:12px;color:var(--text-muted);">Active Tournaments</div>
+        <div class="mono" style="font-size:20px;font-weight:700;color:var(--text-primary);"><%= typeof stats !== 'undefined' ? stats.liveCount + ' Live / ' + stats.totalCount : '4 Live / 8' %></div>
       </div>
       <div>
         <div style="font-size:12px;color:var(--text-muted);">Registered Teams</div>
-        <div class="mono" style="font-size:20px;font-weight:700;color:var(--text-primary);">42 Squads</div>
+        <div class="mono" style="font-size:20px;font-weight:700;color:var(--text-primary);"><%= typeof stats !== 'undefined' ? stats.totalTeams : 211 %> Squads</div>
       </div>
     </div>
   </div>
@@ -293,18 +293,18 @@
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:12px;color:var(--text-secondary);margin-bottom:18px;">
         <div class="nw-card-inset" style="padding:10px;">
           <div style="color:var(--text-muted);font-size:11px;">Map & Format</div>
-          <div class="mono" style="color:var(--text-primary);margin-top:2px;">Haven &middot; Bo5</div>
+          <div class="mono" style="color:var(--text-primary);margin-top:2px;">Map 4: Haven &middot; Bo5</div>
         </div>
         <div class="nw-card-inset" style="padding:10px;">
-          <div style="color:var(--text-muted);font-size:11px;">Next Fixture</div>
-          <div class="mono" style="color:var(--text-primary);margin-top:2px;">BGMI Series #4</div>
+          <div style="color:var(--text-muted);font-size:11px;">Series State</div>
+          <div class="mono" style="color:var(--text-primary);margin-top:2px;"><%= typeof featured !== 'undefined' && featured ? featured.status : 'LIVE' %></div>
         </div>
       </div>
     </div>
 
     <div style="display:flex;gap:8px;">
-      <button type="button" onclick="openStreamModal('5W8f7m4X6lI', 'Nowhere Valorant Masters — Tokyo', 'Valorant', '#e5394f')" class="nw-btn nw-btn-primary" style="flex:1;">
-        Watch Broadcast
+      <button type="button" onclick="openStreamModal('5W8f7m4X6lI', 'Nowhere Valorant Masters — Tokyo', 'Valorant', 'DEMO_HIGHLIGHT')" class="nw-btn nw-btn-primary" style="flex:1;">
+        Watch Highlight
       </button>
       <a href="/tournaments" class="nw-btn" style="flex:1;">Full Schedule</a>
     </div>
@@ -402,10 +402,11 @@
 
       <select id="status-filter-select" class="nw-select" onchange="onFilterChange()" aria-label="Filter by status">
         <option value="ALL">All Statuses</option>
-        <option value="LIVE_NOW">Live Now</option>
-        <option value="ACTIVE">Active / Brackets</option>
+        <option value="LIVE">Live</option>
         <option value="REGISTRATION">Registration Open</option>
         <option value="UPCOMING">Upcoming</option>
+        <option value="PAUSED">Paused</option>
+        <option value="COMPLETED">Completed</option>
       </select>
 
       <input
@@ -547,7 +548,7 @@
 
       <div class="nw-card-inset" style="padding:10px;">
         <div id="phoneFixtureTitle" style="font-size:12px;font-weight:700;color:var(--text-primary);">VALORANT Masters Tokyo</div>
-        <div id="phoneFixtureScore" class="mono" style="font-size:11px;color:var(--info);margin-top:2px;">Nowhere 13 &ndash; 9 Sentinels</div>
+        <div id="phoneFixtureScore" class="mono" style="font-size:11px;color:var(--info);margin-top:2px;">Nowhere Pro 2 &ndash; 1 Team Liquid</div>
       </div>
 
       <a id="phoneFixtureRegister" href="/register?game=Valorant" class="nw-btn nw-btn-primary nw-btn-sm" style="width:100%;">
@@ -625,7 +626,10 @@
       });
     }
     if (selectedStatus && selectedStatus !== 'ALL') {
-      filtered = filtered.filter(function (t) { return t.status === selectedStatus; });
+      filtered = filtered.filter(function (t) {
+        const s = String(t.status || '').toUpperCase();
+        return s === selectedStatus || (selectedStatus === 'LIVE' && (s === 'LIVE_NOW' || s === 'ACTIVE'));
+      });
     }
     if (searchQuery) {
       filtered = filtered.filter(function (t) {
@@ -657,14 +661,16 @@
     }
 
     grid.innerHTML = tournaments.map(function (t) {
-      const isLive = t.status === 'LIVE_NOW' || t.status === 'ACTIVE';
+      const isLive = t.status === 'LIVE' || t.status === 'LIVE_NOW' || t.status === 'ACTIVE';
       const statusBadge = isLive
-        ? '<span class="nw-badge nw-badge-live"><span class="nw-dot"></span>' + (t.status_label || 'Live Now') + '</span>'
+        ? '<span class="nw-badge nw-badge-live"><span class="nw-dot"></span>' + (t.status_label || 'Live') + '</span>'
         : '<span class="nw-badge nw-badge-warn">' + (t.status_label || t.status || 'Scheduled') + '</span>';
       const videoId = t.stream_video_id || '5W8f7m4X6lI';
+      const streamMode = t.stream_mode || 'DEMO_HIGHLIGHT';
       const safeTitle = String(t.title || 'Tournament').replace(/'/g, "\\'");
       const safeGame = String(t.game || 'Esports').replace(/'/g, "\\'");
       const prize = t.prize_formatted || ('$' + Number(t.prize_usd || 0).toLocaleString() + ' USD');
+      const watchLabel = streamMode === 'DEMO_HIGHLIGHT' ? 'Watch Highlight' : 'Watch Stream';
 
       return `
         <div class="nw-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
@@ -694,8 +700,8 @@
               <div class="mono" style="font-size:15px;font-weight:700;color:var(--text-primary);">${prize}</div>
             </div>
             <div style="display:flex;gap:8px;">
-              <button type="button" onclick="openStreamModal('${videoId}', '${safeTitle}', '${safeGame}', '#e5394f')" class="nw-btn nw-btn-sm">
-                Watch Stream
+              <button type="button" onclick="openStreamModal('${videoId}', '${safeTitle}', '${safeGame}', '${streamMode}')" class="nw-btn nw-btn-sm">
+                ${watchLabel}
               </button>
               <a href="/register?game=${encodeURIComponent(t.game)}" class="nw-btn nw-btn-primary nw-btn-sm">
                 Register
@@ -706,15 +712,16 @@
     }).join('');
   }
 
-  function openStreamModal(videoId, title, game) {
+  function openStreamModal(videoId, title, game, streamMode) {
     const modal = document.getElementById('stream-modal');
     const iframe = document.getElementById('modal-youtube-iframe');
     const titleEl = document.getElementById('modal-stream-title');
     const badgeEl = document.getElementById('modal-game-badge');
     const regBtn = document.getElementById('modal-register-btn');
 
-    if (titleEl) titleEl.textContent = title || 'Live Broadcast';
-    if (badgeEl) badgeEl.textContent = game ? (game + ' Broadcast') : 'Official Esports Feed';
+    const modeNote = streamMode === 'DEMO_HIGHLIGHT' ? 'DEMO HIGHLIGHT REEL' : 'LIVE FEED';
+    if (titleEl) titleEl.textContent = title || 'Broadcast';
+    if (badgeEl) badgeEl.textContent = (game ? game + ' · ' : '') + modeNote;
     if (regBtn && game) regBtn.href = '/register?game=' + encodeURIComponent(game);
     if (iframe) iframe.src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0&modestbranding=1';
     if (modal) {
@@ -754,9 +761,9 @@
   const phoneFixtures = {
     val: {
       title: 'VALORANT Masters Tokyo',
-      score: 'Nowhere 13 – 9 Sentinels',
+      score: 'Nowhere Pro 2 – 1 Team Liquid',
       img: '/images/banners/banner-valorant.jpg',
-      game: 'Valorant',
+      game: 'VALORANT',
       videoId: '5W8f7m4X6lI'
     },
     bgmi: {
@@ -764,14 +771,14 @@
       score: 'Circle 5 · Nowhere 54 pts',
       img: '/images/banners/banner-bgmi.jpg',
       game: 'BGMI',
-      videoId: 'jfKfPfyJRdk'
+      videoId: 'y881t8ilMyc'
     },
     ff: {
-      title: 'Free Fire World Series',
-      score: 'Match 6 / 8 · Bermuda Live',
+      title: 'Free Fire MAX World Series',
+      score: 'APAC Qualifiers · 19/24 Slots',
       img: '/images/banners/banner-freefire.jpg',
       game: 'Free Fire MAX',
-      videoId: '5W8f7m4X6lI'
+      videoId: 'g2q6N_B9G5E'
     }
   };
   let activePhoneFixtureKey = 'val';
@@ -794,7 +801,7 @@
 
   function openSelectedPhoneStream() {
     const f = phoneFixtures[activePhoneFixtureKey] || phoneFixtures.val;
-    openStreamModal(f.videoId, f.title, f.game);
+    openStreamModal(f.videoId, f.title, f.game, 'DEMO_HIGHLIGHT');
   }
 
   document.addEventListener('keydown', function (e) {

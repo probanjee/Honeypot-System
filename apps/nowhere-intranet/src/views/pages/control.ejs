@@ -21,9 +21,18 @@
   </style>
 </head>
 <body>
+  <%
+    const list = (typeof tournaments !== 'undefined' && Array.isArray(tournaments)) ? tournaments : [];
+    const srvList = (typeof servers !== 'undefined' && Array.isArray(servers)) ? servers : [];
+    const authed = typeof isOperator !== 'undefined' && Boolean(isOperator);
+    const liveOk = typeof liveBackend !== 'undefined' && Boolean(liveBackend);
+    const socUrl = (typeof socRadarUrl !== 'undefined' && socRadarUrl) ? socRadarUrl : 'http://localhost:5173/';
+    const opsUrl = (typeof adminPortalUrl !== 'undefined' && adminPortalUrl) ? adminPortalUrl : 'http://localhost:3001/';
+    const liveCount = (typeof stats !== 'undefined' && stats) ? stats.liveCount : list.filter(function (t) { return t.status === 'LIVE'; }).length;
+  %>
   <header class="nw-header">
     <div class="nw-header-inner">
-      <div style="display:flex;align-items:center;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <a href="/" class="nw-brand" title="Back to Nowhere Esports Hub">
           <img src="/images/nowhere-logo.png" alt="Nowhere Esports logo" />
           <div>
@@ -31,48 +40,60 @@
             <span class="nw-brand-tag">Operations &amp; Tournament Command Center</span>
           </div>
         </a>
-        <span class="nw-badge nw-badge-live mono"><span class="nw-dot"></span>ONLINE // NODE #01</span>
+        <span class="nw-badge <%= liveOk ? 'nw-badge-live' : 'nw-badge-warn' %> mono">
+          <span class="nw-dot"></span><%= liveOk ? 'BACKEND SYNCED' : 'OFFLINE SNAPSHOT' %>
+        </span>
       </div>
 
       <div class="nw-header-actions">
-        <a href="/" class="nw-btn nw-btn-ghost nw-btn-sm">&larr; Intranet Home</a>
-        <a id="ctrlSocLink" href="http://localhost:5173/" target="_blank" rel="noreferrer" class="nw-btn nw-btn-sm">
-          Open SOC Radar
-        </a>
-        <div class="mono" style="width:30px;height:30px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;">
-          AD
-        </div>
+        <a href="/" class="nw-btn nw-btn-ghost nw-btn-sm">&larr; Intranet</a>
+        <a href="<%= opsUrl %>" target="_blank" rel="noreferrer" class="nw-btn nw-btn-sm">Admin Ops</a>
+        <a href="<%= socUrl %>" target="_blank" rel="noreferrer" class="nw-btn nw-btn-sm">SOC Radar</a>
+        <% if (authed) { %>
+          <form action="/ops/logout" method="POST" style="margin:0;">
+            <button type="submit" class="nw-btn nw-btn-sm" title="Signed in as <%= operatorUser %>">Sign Out (<%= operatorUser %>)</button>
+          </form>
+        <% } else { %>
+          <a href="/ops/login?next=/control" class="nw-btn nw-btn-primary nw-btn-sm">Sign In</a>
+        <% } %>
       </div>
     </div>
   </header>
 
   <main class="nw-main">
+    <% if (!authed) { %>
+      <div class="nw-alert" style="margin-bottom:18px;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <span>Read-only demo view. Sign in as an operator to deploy tournaments, cycle servers, or fire verification probes.</span>
+        <a href="/ops/login?next=/control" class="nw-btn nw-btn-primary nw-btn-sm">Operator Sign In</a>
+      </div>
+    <% } %>
+
     <div id="toastNotification" class="nw-alert" style="display:none;justify-content:space-between;margin-bottom:18px;">
       <span id="toastMessage"></span>
       <button type="button" onclick="dismissToast()" style="background:none;border:none;color:var(--text-primary);cursor:pointer;font-size:16px;">&times;</button>
     </div>
 
-    <!-- KPI Row -->
+    <!-- Derived KPI Row -->
     <div class="nw-grid-4" style="margin-bottom:24px;">
       <div class="nw-card">
-        <div style="font-size:12px;color:var(--text-muted);">Active Tournaments</div>
-        <div id="metricTournaments" class="mono" style="font-size:24px;font-weight:700;margin-top:4px;">3</div>
-        <div style="font-size:12px;color:var(--live);margin-top:4px;">1 Finals in progress</div>
+        <div style="font-size:12px;color:var(--text-muted);">Live Tournaments</div>
+        <div id="metricTournaments" class="mono" style="font-size:24px;font-weight:700;margin-top:4px;"><%= liveCount %></div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;"><%= list.length %> total in store</div>
       </div>
       <div class="nw-card">
         <div style="font-size:12px;color:var(--text-muted);">Game Match Clusters</div>
-        <div class="mono" style="font-size:24px;font-weight:700;margin-top:4px;">4 / 4</div>
-        <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">128-tick verified</div>
+        <div class="mono" style="font-size:24px;font-weight:700;margin-top:4px;"><%= srvList.filter(function (s) { return s.status === 'ONLINE'; }).length %> / <%= srvList.length %></div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">128-tick telemetry</div>
       </div>
       <div class="nw-card">
-        <div style="font-size:12px;color:var(--text-muted);">Active Threat Sensors</div>
-        <div class="mono" style="font-size:24px;font-weight:700;color:var(--warning);margin-top:4px;">4 Armed</div>
-        <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Connected to telemetry bus</div>
+        <div style="font-size:12px;color:var(--text-muted);">Shared Store</div>
+        <div class="mono" style="font-size:24px;font-weight:700;color:<%= liveOk ? 'var(--live)' : 'var(--warning)' %>;margin-top:4px;"><%= liveOk ? 'Connected' : 'Degraded' %></div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Canonical /api/v1/ops</div>
       </div>
       <div class="nw-card">
-        <div style="font-size:12px;color:var(--text-muted);">NOC Latency</div>
-        <div class="mono" style="font-size:24px;font-weight:700;margin-top:4px;">14ms</div>
-        <div style="font-size:12px;color:var(--live);margin-top:4px;">Zero packet loss</div>
+        <div style="font-size:12px;color:var(--text-muted);">Session Mode</div>
+        <div class="mono" style="font-size:24px;font-weight:700;margin-top:4px;"><%= authed ? 'Operator' : 'Read-Only' %></div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;"><%= authed ? 'Write controls armed' : 'Mutations require login' %></div>
       </div>
     </div>
 
@@ -82,9 +103,9 @@
         <div class="nw-card-head">
           <div>
             <h2 class="nw-h3">Tournament Operations Controller</h2>
-            <span style="font-size:12px;color:var(--text-muted);">Advance series brackets or deploy new match instances.</span>
+            <span style="font-size:12px;color:var(--text-muted);">Synced with shared backend and Admin Operations Portal.</span>
           </div>
-          <button type="button" onclick="toggleNewTournamentModal()" class="nw-btn nw-btn-primary nw-btn-sm">+ Deploy Tournament</button>
+          <button type="button" onclick="toggleNewTournamentModal()" class="nw-btn nw-btn-primary nw-btn-sm" <%= !authed ? 'disabled' : '' %>>+ Deploy Tournament</button>
         </div>
 
         <div class="nw-table-wrap">
@@ -92,45 +113,29 @@
             <thead>
               <tr>
                 <th>Tournament</th>
-                <th>Game Title</th>
-                <th>Format</th>
+                <th>Game</th>
+                <th>Teams</th>
                 <th>Prize Pool</th>
                 <th>Status</th>
                 <th style="text-align:right;">Operations</th>
               </tr>
             </thead>
             <tbody id="tournamentTableBody">
-              <tr id="trn-row-1">
-                <td style="font-weight:600;color:var(--text-primary);">Apex Masters Spring 2026</td>
-                <td>Apex Legends</td>
-                <td class="mono">60pt Match Point</td>
-                <td class="mono">$250,000</td>
-                <td><span class="nw-badge nw-badge-live">IN PROGRESS</span></td>
-                <td style="text-align:right;white-space:nowrap;">
-                  <button type="button" onclick="handleAdvanceRound('Apex Masters')" class="nw-btn nw-btn-sm">Next Match</button>
-                  <button type="button" onclick="handlePauseTournament('Apex Masters')" class="nw-btn nw-btn-sm" style="color:var(--warning);">Pause</button>
-                </td>
-              </tr>
-              <tr id="trn-row-2">
-                <td style="font-weight:600;color:var(--text-primary);">Tokyo Masters Invitational</td>
-                <td>Valorant</td>
-                <td class="mono">Double Elim Bo3</td>
-                <td class="mono">$500,000</td>
-                <td><span class="nw-badge nw-badge-warn">REGISTRATION</span></td>
-                <td style="text-align:right;white-space:nowrap;">
-                  <button type="button" onclick="handleAdvanceRound('Tokyo Masters')" class="nw-btn nw-btn-sm">Lock Seeds</button>
-                </td>
-              </tr>
-              <tr id="trn-row-3">
-                <td style="font-weight:600;color:var(--text-primary);">CS2 Premier Winter Clash</td>
-                <td>Counter-Strike 2</td>
-                <td class="mono">Swiss System</td>
-                <td class="mono">$1,000,000</td>
-                <td><span class="nw-badge nw-badge-info">UPCOMING</span></td>
-                <td style="text-align:right;white-space:nowrap;">
-                  <button type="button" onclick="handleAdvanceRound('CS2 Winter Clash')" class="nw-btn nw-btn-sm">Start Swiss</button>
-                </td>
-              </tr>
+              <% list.forEach(function (t) {
+                const isLive = t.status === 'LIVE';
+                const badgeCls = isLive ? 'nw-badge-live' : (t.status === 'REGISTRATION' ? 'nw-badge-warn' : 'nw-badge-info');
+              %>
+                <tr data-trn-id="<%= t.id %>">
+                  <td style="font-weight:600;color:var(--text-primary);"><%= t.title %></td>
+                  <td><%= t.game %></td>
+                  <td class="mono"><%= t.teams_registered || 0 %></td>
+                  <td class="mono"><%= t.prize_formatted || t.prize_pool %></td>
+                  <td><span class="nw-badge <%= badgeCls %> mono" data-status-badge><%= t.status %></span></td>
+                  <td style="text-align:right;white-space:nowrap;">
+                    <button type="button" onclick="cycleTournamentStatus('<%= t.id %>')" class="nw-btn nw-btn-sm" <%= !authed ? 'disabled' : '' %>>Cycle Status</button>
+                  </td>
+                </tr>
+              <% }) %>
             </tbody>
           </table>
         </div>
@@ -139,16 +144,16 @@
       <section class="nw-card" style="border-color:var(--accent-border);">
         <div class="nw-card-head">
           <h2 class="nw-h3" style="color:var(--accent);">Honeypot Security Probe</h2>
-          <span class="nw-badge nw-badge-crimson mono">ARMED</span>
+          <span class="nw-badge nw-badge-crimson mono"><%= authed ? 'ARMED' : 'LOCKED' %></span>
         </div>
 
         <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
-          Fire a synthetic probe against the local Nowhere Esports sensor to verify detection and VIGILANCE SOC telemetry.
+          Fire a benign synthetic probe through this sensor and confirm the backend ingestion ID returned by VIGILANCE.
         </p>
 
         <div class="nw-field" style="margin-bottom:12px;">
           <label for="attackVectorSelect" class="nw-label">Exploit vector</label>
-          <select id="attackVectorSelect" class="nw-select mono" style="font-size:12px;">
+          <select id="attackVectorSelect" class="nw-select mono" style="font-size:12px;" <%= !authed ? 'disabled' : '' %>>
             <option value="sqli">SQLi: UNION SELECT password_hash FROM staff_users</option>
             <option value="env">Secret Leak Probe: GET /.env</option>
             <option value="brute">Admin Gateway Brute Force: POST /admin/login</option>
@@ -156,15 +161,15 @@
           </select>
         </div>
 
-        <button type="button" onclick="fireSyntheticAttack()" id="btnFireAttack" class="nw-btn nw-btn-primary" style="width:100%;">
-          Fire Simulated Attack Probe
+        <button type="button" onclick="fireSyntheticAttack()" id="btnFireAttack" class="nw-btn nw-btn-primary" style="width:100%;" <%= !authed ? 'disabled' : '' %>>
+          <%= authed ? 'Fire Verification Probe' : 'Sign In to Fire Probe' %>
         </button>
 
         <div id="attackResultBox" class="nw-card-inset mono" style="display:none;margin-top:14px;font-size:12px;">
-          <div style="color:var(--live);font-weight:700;margin-bottom:4px;">Attack Probe Intercepted</div>
+          <div id="attackResultHeading" style="font-weight:700;margin-bottom:4px;">Result</div>
           <div id="attackResultDetail" style="color:var(--text-secondary);line-height:1.5;">Evaluating...</div>
           <div style="margin-top:8px;">
-            <a id="attackSocLink" href="http://localhost:5173/" target="_blank" rel="noreferrer" style="color:var(--info);">
+            <a href="<%= socUrl %>" target="_blank" rel="noreferrer" style="color:var(--info);">
               Open VIGILANCE SOC Radar &rarr;
             </a>
           </div>
@@ -176,30 +181,22 @@
     <section class="nw-card">
       <div class="nw-card-head">
         <h2 class="nw-h3">Tournament Match Server Clusters</h2>
-        <span class="mono" style="font-size:12px;color:var(--text-muted);">Global Fleet &middot; 128 Tick</span>
+        <span class="mono" style="font-size:12px;color:var(--text-muted);"><%= authed ? 'Operator endpoint access' : 'IP endpoints redacted' %></span>
       </div>
 
       <div class="nw-grid-4">
-        <% [
-          { name: 'NA-EAST-DALLAS-01', latency: '14ms', load: '4 Matches (42%)' },
-          { name: 'EU-CENTRAL-FRANKFURT-03', latency: '18ms', load: '6 Matches (58%)' },
-          { name: 'AP-NORTHEAST-TOKYO-02', latency: '22ms', load: '2 Matches (31%)' },
-          { name: 'SA-EAST-SAOPAULO-01', latency: '28ms', load: '1 Match (22%)' }
-        ].forEach(function (node) { %>
+        <% srvList.forEach(function (node) { %>
           <div class="nw-card-inset">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
-              <strong class="mono" style="font-size:12px;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;"><%= node.name %></strong>
-              <span class="nw-badge nw-badge-live">ONLINE</span>
+              <strong class="mono" style="font-size:12px;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;"><%= node.id %></strong>
+              <span class="nw-badge nw-badge-live"><%= node.status %></span>
             </div>
             <div class="mono" style="font-size:12px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px;margin-bottom:12px;">
-              <div>Tick Rate: <span style="color:var(--text-primary);">128.00 Hz</span></div>
-              <div>Latency: <span style="color:var(--live);"><%= node.latency %></span></div>
-              <div>Load: <span style="color:var(--info);"><%= node.load %></span></div>
+              <div>Endpoint: <span style="color:var(--text-primary);"><%= node.ip %></span></div>
+              <div>Tick Rate: <span style="color:var(--text-primary);"><%= node.tickrate %></span></div>
+              <div>Load: <span style="color:var(--info);"><%= node.cpu_load %> (<%= node.cpu_percent %>%)</span></div>
             </div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" onclick="handleRestartServer('<%= node.name %>')" class="nw-btn nw-btn-sm" style="flex:1;">Restart</button>
-              <button type="button" onclick="handleFlushCache('<%= node.name %>')" class="nw-btn nw-btn-sm" style="flex:1;">Flush</button>
-            </div>
+            <button type="button" onclick="handleRestartServer('<%= node.id %>')" class="nw-btn nw-btn-sm" style="width:100%;" <%= !authed ? 'disabled' : '' %>>Cycle Node</button>
           </div>
         <% }) %>
       </div>
@@ -220,7 +217,7 @@
           <div class="nw-field">
             <label for="inputTrnGame" class="nw-label">Game title</label>
             <select id="inputTrnGame" class="nw-select">
-              <option value="Valorant">Valorant</option>
+              <option value="VALORANT">VALORANT</option>
               <option value="Counter-Strike 2">Counter-Strike 2</option>
               <option value="Apex Legends">Apex Legends</option>
               <option value="BGMI">BGMI</option>
@@ -246,25 +243,17 @@
   <footer class="nw-footer">
     <div class="nw-footer-inner" style="padding:16px 24px;">
       <div class="nw-footer-bottom" style="padding-top:0;">
-        <span>Nowhere Esports Internal Command System &middot; Restricted Operations</span>
+        <span>Nowhere Esports Command Center &middot; Synced via /api/v1/ops</span>
         <div style="display:flex;gap:14px;">
           <a href="/" style="color:var(--text-secondary);text-decoration:none;">NC Intranet</a>
-          <a id="footerSocLink" href="http://localhost:5173/" target="_blank" rel="noreferrer" style="color:var(--text-secondary);text-decoration:none;">SOC Threat Radar</a>
+          <a href="<%= opsUrl %>" target="_blank" rel="noreferrer" style="color:var(--text-secondary);text-decoration:none;">Admin Ops Portal</a>
+          <a href="<%= socUrl %>" target="_blank" rel="noreferrer" style="color:var(--text-secondary);text-decoration:none;">SOC Threat Radar</a>
         </div>
       </div>
     </div>
   </footer>
 
   <script>
-    (function () {
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const socUrl = isLocal ? 'http://localhost:5173/' : 'https://vigilance-soc-radar.vercel.app/';
-      ['ctrlSocLink', 'attackSocLink', 'footerSocLink'].forEach(function (id) {
-        const el = document.getElementById(id);
-        if (el) el.href = socUrl;
-      });
-    })();
-
     function showToast(msg, isSuccess = true) {
       const toast = document.getElementById('toastNotification');
       const text = document.getElementById('toastMessage');
@@ -279,49 +268,66 @@
       document.getElementById('toastNotification').style.display = 'none';
     }
 
-    function handleAdvanceRound(name) {
-      showToast("Advancing match round for '" + name + "'. Scoreboards synchronized.");
-    }
-
-    function handlePauseTournament(name) {
-      showToast("Emergency timeout triggered for '" + name + "'. Observer feed paused.", false);
-    }
-
-    function handleRestartServer(node) {
-      showToast("Server node '" + node + "' reboot sequence initiated.");
-    }
-
-    function handleFlushCache(node) {
-      showToast("Memory cache flushed on node '" + node + "'. Tick rate verified at 128.00 Hz.");
-    }
-
     function toggleNewTournamentModal() {
       const modal = document.getElementById('newTournamentModal');
       modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
     }
 
-    function handleCreateTournament(e) {
+    async function cycleTournamentStatus(id) {
+      try {
+        const resp = await fetch('/api/v1/ops/tournaments/' + encodeURIComponent(id) + '/status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.message || ('HTTP ' + resp.status));
+        const row = document.querySelector('tr[data-trn-id="' + id + '"] [data-status-badge]');
+        if (row) row.textContent = data.newStatus;
+        if (typeof data.activeTournaments === 'number') {
+          document.getElementById('metricTournaments').textContent = String(data.activeTournaments);
+        }
+        showToast('Tournament ' + id + ' transitioned to ' + data.newStatus + ' (persisted).');
+      } catch (err) {
+        showToast('Status update failed: ' + err.message, false);
+      }
+    }
+
+    async function handleRestartServer(nodeId) {
+      try {
+        const resp = await fetch('/api/v1/ops/servers/' + encodeURIComponent(nodeId) + '/restart', {
+          method: 'POST'
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.message || ('HTTP ' + resp.status));
+        showToast('Server node ' + nodeId + ' cycled and logged in audit trail.');
+      } catch (err) {
+        showToast('Restart failed: ' + err.message, false);
+      }
+    }
+
+    async function handleCreateTournament(e) {
       e.preventDefault();
-      const title = document.getElementById('inputTrnTitle').value;
-      const game = document.getElementById('inputTrnGame').value;
-      const format = document.getElementById('inputTrnFormat').value;
-      const prize = document.getElementById('inputTrnPrize').value;
-
-      const tbody = document.getElementById('tournamentTableBody');
-      const tr = document.createElement('tr');
-      tr.innerHTML =
-        '<td style="font-weight:600;color:var(--text-primary);">' + title + '</td>' +
-        '<td>' + game + '</td>' +
-        '<td class="mono">' + format + '</td>' +
-        '<td class="mono">' + prize + '</td>' +
-        '<td><span class="nw-badge nw-badge-live">ACTIVE</span></td>' +
-        '<td style="text-align:right;"><button type="button" onclick="handleAdvanceRound(\'' + title.replace(/'/g, "\\'") + '\')" class="nw-btn nw-btn-sm">Next Match</button></td>';
-      tbody.prepend(tr);
-
-      const metric = document.getElementById('metricTournaments');
-      metric.innerText = String((parseInt(metric.innerText || '3', 10) || 3) + 1);
-      toggleNewTournamentModal();
-      showToast("Tournament '" + title + "' deployed to Nowhere Esports network.");
+      try {
+        const resp = await fetch('/api/v1/ops/tournaments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: document.getElementById('inputTrnTitle').value,
+            game: document.getElementById('inputTrnGame').value,
+            format: document.getElementById('inputTrnFormat').value,
+            prize_pool: document.getElementById('inputTrnPrize').value,
+            status: 'UPCOMING'
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.message || ('HTTP ' + resp.status));
+        toggleNewTournamentModal();
+        showToast('Tournament created and persisted. Reloading...');
+        setTimeout(function () { window.location.reload(); }, 600);
+      } catch (err) {
+        showToast('Create failed: ' + err.message, false);
+      }
     }
 
     async function fireSyntheticAttack() {
@@ -329,6 +335,7 @@
       const vector = select.value;
       const btn = document.getElementById('btnFireAttack');
       const resultBox = document.getElementById('attackResultBox');
+      const heading = document.getElementById('attackResultHeading');
       const resultDetail = document.getElementById('attackResultDetail');
 
       btn.disabled = true;
@@ -345,20 +352,29 @@
           method: method,
           headers: {
             'X-Attack-Simulation': 'Vigilance-Control-Center',
+            'X-Probe-Ack': 'true',
             'User-Agent': 'Mozilla/5.0 (VIGILANCE-Synthetic-Tester/1.0)',
             ...(method === 'POST' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {})
           },
           body: method === 'POST' ? 'username=admin%27%20OR%201=1--&password=supersecretpassword' : undefined
         });
+        const eventId = resp.headers.get('X-Vigilance-Event-Id') || 'none';
+        const ingestStatus = resp.headers.get('X-Vigilance-Ingest-Status') || 'unconfirmed';
+        const ok = ingestStatus === 'ingested' || ingestStatus === 'duplicate';
         resultBox.style.display = 'block';
-        resultDetail.innerHTML = '<strong>HTTP ' + resp.status + '</strong> from <code>' + endpoint + '</code><br/>Intercepted by signature engine and written to outbox telemetry.';
-        showToast('Synthetic probe fired. Check VIGILANCE SOC Radar for the live event.');
+        heading.style.color = ok ? 'var(--live)' : 'var(--warning)';
+        heading.textContent = ok ? 'Probe Confirmed Ingested' : 'Probe Logged Locally (Backend ' + ingestStatus + ')';
+        resultDetail.textContent = 'HTTP ' + resp.status + ' | Event ID: ' + eventId + ' | Status: ' + ingestStatus;
+        showToast(ok ? ('Probe ingested: ' + eventId.slice(0, 8)) : ('Backend ingest status: ' + ingestStatus), ok);
       } catch (err) {
         resultBox.style.display = 'block';
-        resultDetail.innerText = 'Probe transmitted to honeypot listener.';
+        heading.style.color = 'var(--danger)';
+        heading.textContent = 'Probe Failed';
+        resultDetail.textContent = err.message;
+        showToast('Probe failed: ' + err.message, false);
       } finally {
         btn.disabled = false;
-        btn.innerText = 'Fire Simulated Attack Probe';
+        btn.innerText = 'Fire Verification Probe';
       }
     }
   </script>

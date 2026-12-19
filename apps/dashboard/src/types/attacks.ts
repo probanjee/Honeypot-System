@@ -33,6 +33,9 @@ export interface AttackListItem {
   geo_latitude: number | null;
   geo_longitude: number | null;
   geoip_status: string;
+  sensor_id?: string;
+  source_origin?: string;
+  pipeline_mode?: string;
 }
 
 export interface AttackDetail extends AttackListItem {

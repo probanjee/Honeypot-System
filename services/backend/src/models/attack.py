@@ -71,6 +71,11 @@ class Attack(Base):
     geo_longitude: Mapped[Optional[Decimal]] = mapped_column(Numeric(9, 6), nullable=True)
     geoip_status: Mapped[str] = mapped_column(String(30), nullable=False, default="UNAVAILABLE")
 
+    # Provenance fields linking events back to their originating sensor / pipeline
+    sensor_id: Mapped[str] = mapped_column(String(64), nullable=False, default="nowhere-intranet", index=True)
+    source_origin: Mapped[str] = mapped_column(String(64), nullable=False, default="intranet-web", index=True)
+    pipeline_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="kafka")
+
     # Threat Actor attribution reference
     threat_actor_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         GUID(), ForeignKey("threat_actors.id", ondelete="SET NULL"), nullable=True

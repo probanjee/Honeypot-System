@@ -431,6 +431,7 @@ body {
 }
 
 .status-dot.DISCONNECTED,
+.status-dot.UNREACHABLE,
 .status-dot.ERROR {
   background-color: var(--status-danger);
 }

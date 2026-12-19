@@ -201,6 +201,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
               <th style={{ padding: '12px 20px', fontWeight: 500 }}>Time</th>
               <th style={{ padding: '12px 16px', fontWeight: 500 }}>Severity</th>
               <th style={{ padding: '12px 16px', fontWeight: 500 }}>Source IP</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Source</th>
               <th style={{ padding: '12px 16px', fontWeight: 500 }}>Geo location</th>
               <th style={{ padding: '12px 16px', fontWeight: 500 }}>Target request</th>
               <th style={{ padding: '12px 16px', fontWeight: 500 }}>Attack vector</th>
@@ -211,7 +212,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
             {loading && displayedAttacks.length === 0 ? (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={8}
                   style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}
                 >
                   Loading attack telemetry
@@ -220,7 +221,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
             ) : displayedAttacks.length === 0 ? (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={8}
                   style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}
                 >
                   <div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
@@ -308,6 +309,29 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                             RFC1918
                           </span>
                         )}
+                      </div>
+                    </td>
+
+                    <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <span
+                          className="mono"
+                          style={{
+                            fontSize: '11px',
+                            color: attack.source_origin === 'admin-probe'
+                              ? 'var(--severity-high)'
+                              : 'var(--text-secondary)',
+                          }}
+                        >
+                          {attack.source_origin || 'intranet-web'}
+                        </span>
+                        <span
+                          className="mono"
+                          style={{ fontSize: '11px', color: 'var(--text-muted)' }}
+                          title={`Event ID: ${attack.id} | Sensor: ${attack.sensor_id || 'nowhere-intranet'}`}
+                        >
+                          {attack.id.slice(0, 8)}
+                        </span>
                       </div>
                     </td>
 
